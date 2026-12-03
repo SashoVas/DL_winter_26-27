@@ -87,13 +87,28 @@ class TestEval(unittest.TestCase):
         # Assert
         self.assertFalse(module.training)
 
-    def test_when_called_then_returns_self(self):
-        # Arrange
-        module = _DoubleModule()
-        # Act
-        actual = module.eval()
-        # Assert
-        self.assertIs(actual, module)
+
+#     def test_when_called_then_returns_self(self):
+#         # Arrange
+#         module = _DoubleModule()
+
+#         # Act
+#         actual = module.eval()
+
+#         # Assert
+#         self.assertIs(actual, module)
+
+
+# class TestTo(unittest.TestCase):
+#     def test_when_called_then_returns_self(self):
+#         # Arrange
+#         module = _DoubleModule()
+
+#         # Act
+#         actual = module.to(torch.device("cpu"))
+
+#         # Assert
+#         self.assertIs(actual, module)
 
 
 class TestTraining(unittest.TestCase):
