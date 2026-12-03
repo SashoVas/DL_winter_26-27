@@ -66,7 +66,7 @@ def compute_class_weights(masks: torch.Tensor):
 
 
 def train_segmenter(
-    model: FcnSegmenter,
+    model: Module,
     images: torch.Tensor,
     masks: torch.Tensor,
     num_epochs: int,
