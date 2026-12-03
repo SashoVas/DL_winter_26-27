@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import torch
 import torchvision
 from torch.utils import data
+from torchvision.io import ImageReadMode, read_image
 from torchvision.transforms import v2
 
 
@@ -124,3 +127,46 @@ def compute_receptive_field(layers: list):
         rec_field += (kernel_size - 1) * jumps
         jumps *= stride
     return rec_field
+
+
+def load_oxford_pet_segmentation(
+    split: str, num_images: int = -1, offset: int = 0
+) -> tuple[torch.Tensor, torch.Tensor]:
+    root = Path("DATA/oxford_pet_segmentation") / split
+    image_paths = sorted((root / "images").glob("*.png"))[offset:]
+    if num_images != -1:
+        image_paths = image_paths[:num_images]
+
+    images = (
+        torch.stack([read_image(str(p), ImageReadMode.RGB) for p in image_paths]).to(
+            torch.float32
+        )
+        / 255
+    )
+    trimaps = (
+        torch.stack(
+            [
+                read_image(str(root / "trimaps" / p.name), ImageReadMode.GRAY)
+                for p in image_paths
+            ]
+        )
+        .squeeze(1)
+        .to(torch.int64)
+    )
+    return images, trimaps
+
+
+OVERLAY_CLASS_COLORS = torch.tensor(
+    [
+        [0.9, 0.2, 0.2],  # class 0 - red
+        [0.2, 0.9, 0.2],  # class 1 - green
+        [0.2, 0.2, 0.9],  # class 2 - blue
+    ]
+)
+
+
+def make_overlay(
+    image: torch.Tensor, mask: torch.Tensor, alpha: float = 0.5
+) -> torch.Tensor:
+    color_map = OVERLAY_CLASS_COLORS[mask].movedim(-1, -3)
+    return (1 - alpha) * image + alpha * color_map

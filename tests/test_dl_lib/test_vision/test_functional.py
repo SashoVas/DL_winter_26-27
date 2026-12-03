@@ -7,10 +7,6 @@ from torchvision.datasets import CIFAR10, FashionMNIST, ImageFolder
 from dl_lib.vision.functional import (
     #     compute_boundary_weight_map,
     compute_receptive_field,
-    #     compute_transposed_conv2d,
-    #     compute_unet_paper_boundary_weight_map,
-    #     load_oxford_pet_segmentation,
-    #     make_overlay,
     #     pixel_shuffle_upsample,
     #     upsample_bilinear_conv,
     #     upsample_nearest_conv,
@@ -18,6 +14,10 @@ from dl_lib.vision.functional import (
     load_cifar10_loaders,
     load_clouds_loaders,
     load_fashion_mnist_loaders,
+    #     compute_transposed_conv2d,
+    #     compute_unet_paper_boundary_weight_map,
+    load_oxford_pet_segmentation,
+    make_overlay,
 )
 
 
@@ -349,129 +349,110 @@ class TestLoadCloudsLoaders(unittest.TestCase):
         self.assertFalse(torch.equal(images[0], images[1]))
 
 
-# class TestLoadOxfordPetSegmentation(unittest.TestCase):
-#     def test_when_called_then_images_are_floats_in_0_1_shaped_3x128x128(self):
-#         # Arrange
-#         num_images = 2
+class TestLoadOxfordPetSegmentation(unittest.TestCase):
+    def test_when_called_then_images_are_floats_in_0_1_shaped_3x128x128(self):
+        # Arrange
+        num_images = 2
+        # Act
+        images, _ = load_oxford_pet_segmentation(split="train", num_images=num_images)
+        # Assert
+        self.assertEqual(tuple(images.shape), (num_images, 3, 128, 128))
+        self.assertEqual(images.dtype, torch.float32)
+        self.assertGreaterEqual(images.min().item(), 0.0)
+        self.assertLessEqual(images.max().item(), 1.0)
 
-#         # Act
-#         images, _ = load_oxford_pet_segmentation(split="train", num_images=num_images)
+    def test_when_called_then_masks_are_long_class_indices_shaped_128x128(self):
+        # Arrange
+        num_images = 2
+        # Act
+        _, masks = load_oxford_pet_segmentation(split="train", num_images=num_images)
+        # Assert
+        self.assertEqual(tuple(masks.shape), (num_images, 128, 128))
+        self.assertEqual(masks.dtype, torch.int64)
+        self.assertTrue(set(masks.unique().tolist()).issubset({0, 1, 2}))
 
-#         # Assert
-#         self.assertEqual(tuple(images.shape), (num_images, 3, 128, 128))
-#         self.assertEqual(images.dtype, torch.float32)
-#         self.assertGreaterEqual(images.min().item(), 0.0)
-#         self.assertLessEqual(images.max().item(), 1.0)
+    def test_when_num_images_is_given_then_only_that_many_pairs_are_loaded(self):
+        # Arrange
+        num_images = 3
+        # Act
+        images, masks = load_oxford_pet_segmentation(
+            split="train", num_images=num_images
+        )
+        # Assert
+        self.assertEqual(images.shape[0], num_images)
+        self.assertEqual(masks.shape[0], num_images)
 
-#     def test_when_called_then_masks_are_long_class_indices_shaped_128x128(self):
-#         # Arrange
-#         num_images = 2
+    def test_when_split_is_val_then_reads_from_the_val_directory(self):
+        # Arrange
+        num_images = 2
+        # Act
+        images, masks = load_oxford_pet_segmentation(split="val", num_images=num_images)
+        # Assert
+        self.assertEqual(images.shape[0], num_images)
+        self.assertEqual(masks.shape[0], num_images)
 
-#         # Act
-#         _, masks = load_oxford_pet_segmentation(split="train", num_images=num_images)
+    def test_when_num_images_is_not_given_then_the_whole_split_is_loaded(self):
+        # Arrange & Act
+        images, masks = load_oxford_pet_segmentation(split="val")
+        # Assert
+        self.assertEqual(images.shape[0], 300)
+        self.assertEqual(masks.shape[0], 300)
 
-#         # Assert
-#         self.assertEqual(tuple(masks.shape), (num_images, 128, 128))
-#         self.assertEqual(masks.dtype, torch.int64)
-#         self.assertTrue(set(masks.unique().tolist()).issubset({0, 1, 2}))
-
-#     def test_when_num_images_is_given_then_only_that_many_pairs_are_loaded(self):
-#         # Arrange
-#         num_images = 3
-
-#         # Act
-#         images, masks = load_oxford_pet_segmentation(
-#             split="train", num_images=num_images
-#         )
-
-#         # Assert
-#         self.assertEqual(images.shape[0], num_images)
-#         self.assertEqual(masks.shape[0], num_images)
-
-#     def test_when_split_is_val_then_reads_from_the_val_directory(self):
-#         # Arrange
-#         num_images = 2
-
-#         # Act
-#         images, masks = load_oxford_pet_segmentation(split="val", num_images=num_images)
-
-#         # Assert
-#         self.assertEqual(images.shape[0], num_images)
-#         self.assertEqual(masks.shape[0], num_images)
-
-#     def test_when_num_images_is_not_given_then_the_whole_split_is_loaded(self):
-#         # Arrange & Act
-#         images, masks = load_oxford_pet_segmentation(split="val")
-
-#         # Assert
-#         self.assertEqual(images.shape[0], 300)
-#         self.assertEqual(masks.shape[0], 300)
-
-#     def test_when_offset_is_given_then_skips_that_many_sorted_files_first(self):
-#         # Arrange
-#         num_images = 2
-
-#         # Act
-#         without_offset, _ = load_oxford_pet_segmentation(
-#             split="val", num_images=num_images + 2
-#         )
-#         with_offset, _ = load_oxford_pet_segmentation(
-#             split="val", num_images=num_images, offset=num_images
-#         )
-
-#         # Assert
-#         self.assertTrue(torch.equal(with_offset, without_offset[num_images:]))
+    def test_when_offset_is_given_then_skips_that_many_sorted_files_first(self):
+        # Arrange
+        num_images = 2
+        # Act
+        without_offset, _ = load_oxford_pet_segmentation(
+            split="val", num_images=num_images + 2
+        )
+        with_offset, _ = load_oxford_pet_segmentation(
+            split="val", num_images=num_images, offset=num_images
+        )
+        # Assert
+        self.assertTrue(torch.equal(with_offset, without_offset[num_images:]))
 
 
-# class TestMakeOverlay(unittest.TestCase):
-#     def test_when_alpha_is_zero_then_returns_image_unchanged(self):
-#         # Arrange
-#         image = torch.rand(3, 4, 4)
-#         mask = torch.randint(0, 3, (4, 4))
-#         alpha = 0.0
+class TestMakeOverlay(unittest.TestCase):
+    def test_when_alpha_is_zero_then_returns_image_unchanged(self):
+        # Arrange
+        image = torch.rand(3, 4, 4)
+        mask = torch.randint(0, 3, (4, 4))
+        alpha = 0.0
+        # Act
+        actual = make_overlay(image, mask, alpha=alpha)
+        # Assert
+        self.assertTrue(torch.equal(actual, image))
 
-#         # Act
-#         actual = make_overlay(image, mask, alpha=alpha)
+    def test_when_alpha_is_one_then_returns_flat_class_color_map(self):
+        # Arrange
+        image = torch.rand(3, 4, 4)
+        mask = torch.zeros(4, 4, dtype=torch.long)
+        alpha = 1.0
+        expected_color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
+        # Act
+        actual = make_overlay(image, mask, alpha=alpha)
+        # Assert
+        self.assertTrue(torch.allclose(actual, expected_color))
 
-#         # Assert
-#         self.assertTrue(torch.equal(actual, image))
+    def test_when_called_then_output_shape_matches_image(self):
+        # Arrange
+        image = torch.rand(3, 4, 4)
+        mask = torch.randint(0, 3, (4, 4))
+        # Act
+        actual = make_overlay(image, mask)
+        # Assert
+        self.assertEqual(tuple(actual.shape), tuple(image.shape))
 
-#     def test_when_alpha_is_one_then_returns_flat_class_color_map(self):
-#         # Arrange
-#         image = torch.rand(3, 4, 4)
-#         mask = torch.zeros(4, 4, dtype=torch.long)
-#         alpha = 1.0
-#         expected_color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
-
-#         # Act
-#         actual = make_overlay(image, mask, alpha=alpha)
-
-#         # Assert
-#         self.assertTrue(torch.allclose(actual, expected_color))
-
-#     def test_when_called_then_output_shape_matches_image(self):
-#         # Arrange
-#         image = torch.rand(3, 4, 4)
-#         mask = torch.randint(0, 3, (4, 4))
-
-#         # Act
-#         actual = make_overlay(image, mask)
-
-#         # Assert
-#         self.assertEqual(tuple(actual.shape), tuple(image.shape))
-
-#     def test_when_default_alpha_then_blends_image_and_flat_color_map_evenly(self):
-#         # Arrange
-#         image = torch.rand(3, 4, 4)
-#         mask = torch.zeros(4, 4, dtype=torch.long)
-#         color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
-#         expected = 0.5 * image + 0.5 * color
-
-#         # Act
-#         actual = make_overlay(image, mask)
-
-#         # Assert
-#         self.assertTrue(torch.allclose(actual, expected))
+    def test_when_default_alpha_then_blends_image_and_flat_color_map_evenly(self):
+        # Arrange
+        image = torch.rand(3, 4, 4)
+        mask = torch.zeros(4, 4, dtype=torch.long)
+        color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
+        expected = 0.5 * image + 0.5 * color
+        # Act
+        actual = make_overlay(image, mask)
+        # Assert
+        self.assertTrue(torch.allclose(actual, expected))
 
 
 class TestComputeReceptiveField(unittest.TestCase):
