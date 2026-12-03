@@ -1,4 +1,7 @@
+import math
+
 import numpy as np
+import torch
 
 
 def apply_threshold(prob: np.ndarray, threshold: float) -> np.ndarray:
@@ -17,10 +20,9 @@ def confusion_matrix(true: np.ndarray, pred: np.ndarray) -> dict:
 def accuracy(true: np.ndarray, pred: np.ndarray) -> np.float64:
     res = confusion_matrix(true, pred)
     denominator = res["tp"] + res["tn"] + res["fp"] + res["fn"]
-    if denominator == 0:
-        return np.float64(0.0)
-
-    return (res["tp"] + res["tn"]) / denominator
+    return (
+        ((res["tp"] + res["tn"]) / denominator) if denominator != 0 else np.float64(0.0)
+    )
 
 
 def precision(true: np.ndarray, pred: np.ndarray) -> np.float64:
@@ -45,3 +47,26 @@ def f1_score(true: np.ndarray, pred: np.ndarray) -> np.float64:
     if denominator == 0:
         return np.float64(0.0)
     return 2 * res["tp"] / denominator
+
+
+def pixel_accuracy(target: torch.Tensor, prediction: torch.Tensor) -> float:
+    return (target == prediction).float().mean().item()
+
+
+def iou(target: torch.Tensor, prediction: torch.Tensor, class_index: int) -> float:
+    target_class = target == class_index
+    prediction_class = prediction == class_index
+    intersection = target_class & prediction_class
+    union = target_class | prediction_class
+    return (intersection.sum() / union.sum()).item()
+
+
+def mean_iou(target: torch.Tensor, prediction: torch.Tensor, num_classes: int) -> float:
+    return (
+        (
+            sum([iou(target, prediction, class_index=i) for i in range(num_classes)])
+            / num_classes
+        )
+        if num_classes > 0
+        else math.nan
+    )
