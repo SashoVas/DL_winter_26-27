@@ -170,3 +170,76 @@ def make_overlay(
 ) -> torch.Tensor:
     color_map = OVERLAY_CLASS_COLORS[mask].movedim(-1, -3)
     return (1 - alpha) * image + alpha * color_map
+
+
+def upsample_nearest_conv(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: torch.Tensor | None = None,
+    scale_factor: int = 2,
+) -> torch.Tensor:
+    upsampled = torch.nn.functional.interpolate(
+        x, scale_factor=scale_factor, mode="nearest")
+
+    kernel_size = weight.shape[-1]
+    return torch.nn.functional.conv2d(upsampled, weight, bias, padding=kernel_size // 2)
+
+
+def upsample_bilinear_conv(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: torch.Tensor | None = None,
+    scale_factor: int = 2,
+) -> torch.Tensor:
+    upsampled = torch.nn.functional.interpolate(
+        x, scale_factor=scale_factor, mode="bilinear")
+
+    kernel_size = weight.shape[-1]
+    return torch.nn.functional.conv2d(upsampled, weight, bias, padding=kernel_size // 2)
+
+
+def compute_transposed_conv2d(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: torch.Tensor | None = None,
+    stride: int = 1,
+    padding: int = 0,
+    output_padding: int = 0,
+) -> torch.Tensor:
+    unbatched = x.dim() == 3
+    if unbatched:
+        x = x.unsqueeze(0)
+
+    n, _, h, w = x.shape
+    _, out_channels, k_h, k_w = weight.shape
+
+    full_h = (h - 1) * stride + k_h + output_padding
+    full_w = (w - 1) * stride + k_w + output_padding
+    full = torch.zeros(n, out_channels, full_h, full_w)
+
+    for top in range(0, (h - 1) * stride + 1, stride):
+        for left in range(0, (w - 1) * stride + 1, stride):
+            pixel = x[:, :, top // stride, left // stride]
+            stamp = torch.einsum("nc,cokl->nokl", pixel, weight)
+            full[:, :, top: top + k_h, left: left + k_w] += stamp
+
+    out_h = (h - 1) * stride - 2 * padding + k_h + output_padding
+    out_w = (w - 1) * stride - 2 * padding + k_w + output_padding
+    out = full[:, :, padding: padding + out_h, padding: padding + out_w]
+
+    if bias is not None:
+        out = out + bias.view(1, -1, 1, 1)
+
+    return out.squeeze(0) if unbatched else out
+
+
+def pixel_shuffle_upsample(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: torch.Tensor | None = None,
+    upscale_factor: int = 2,
+) -> torch.Tensor:
+    kernel_size = weight.shape[-1]
+    y = torch.nn.functional.conv2d(x, weight, bias, padding=kernel_size // 2)
+
+    return torch.nn.functional.pixel_shuffle(y, upscale_factor)

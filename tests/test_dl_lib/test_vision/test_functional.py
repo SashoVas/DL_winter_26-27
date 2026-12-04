@@ -7,14 +7,14 @@ from torchvision.datasets import CIFAR10, FashionMNIST, ImageFolder
 from dl_lib.vision.functional import (
     #     compute_boundary_weight_map,
     compute_receptive_field,
-    #     pixel_shuffle_upsample,
-    #     upsample_bilinear_conv,
-    #     upsample_nearest_conv,
+    pixel_shuffle_upsample,
+    upsample_bilinear_conv,
+    upsample_nearest_conv,
     #     weighted_cross_entropy_2d,
     load_cifar10_loaders,
     load_clouds_loaders,
     load_fashion_mnist_loaders,
-    #     compute_transposed_conv2d,
+    compute_transposed_conv2d,
     #     compute_unet_paper_boundary_weight_map,
     load_oxford_pet_segmentation,
     make_overlay,
@@ -354,7 +354,8 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        images, _ = load_oxford_pet_segmentation(split="train", num_images=num_images)
+        images, _ = load_oxford_pet_segmentation(
+            split="train", num_images=num_images)
         # Assert
         self.assertEqual(tuple(images.shape), (num_images, 3, 128, 128))
         self.assertEqual(images.dtype, torch.float32)
@@ -365,7 +366,8 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        _, masks = load_oxford_pet_segmentation(split="train", num_images=num_images)
+        _, masks = load_oxford_pet_segmentation(
+            split="train", num_images=num_images)
         # Assert
         self.assertEqual(tuple(masks.shape), (num_images, 128, 128))
         self.assertEqual(masks.dtype, torch.int64)
@@ -386,7 +388,8 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        images, masks = load_oxford_pet_segmentation(split="val", num_images=num_images)
+        images, masks = load_oxford_pet_segmentation(
+            split="val", num_images=num_images)
         # Assert
         self.assertEqual(images.shape[0], num_images)
         self.assertEqual(masks.shape[0], num_images)
@@ -428,7 +431,8 @@ class TestMakeOverlay(unittest.TestCase):
         image = torch.rand(3, 4, 4)
         mask = torch.zeros(4, 4, dtype=torch.long)
         alpha = 1.0
-        expected_color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
+        expected_color = torch.tensor(
+            [0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
         # Act
         actual = make_overlay(image, mask, alpha=alpha)
         # Assert
@@ -497,11 +501,15 @@ class TestComputeReceptiveField(unittest.TestCase):
         expected_with_leading_stride_2 = 1 + (3 - 1) * 1 + (3 - 1) * 2
         expected_with_trailing_stride_2 = 1 + (3 - 1) * 1 + (3 - 1) * 1
         # Act
-        actual_with_leading_stride_2 = compute_receptive_field([(3, 2), (3, 1)])
-        actual_with_trailing_stride_2 = compute_receptive_field([(3, 1), (3, 2)])
+        actual_with_leading_stride_2 = compute_receptive_field(
+            [(3, 2), (3, 1)])
+        actual_with_trailing_stride_2 = compute_receptive_field(
+            [(3, 1), (3, 2)])
         # Assert
-        self.assertEqual(actual_with_leading_stride_2, expected_with_leading_stride_2)
-        self.assertEqual(actual_with_trailing_stride_2, expected_with_trailing_stride_2)
+        self.assertEqual(actual_with_leading_stride_2,
+                         expected_with_leading_stride_2)
+        self.assertEqual(actual_with_trailing_stride_2,
+                         expected_with_trailing_stride_2)
 
 
 # # SOLUTION SET-ASIDE
@@ -607,332 +615,292 @@ class TestComputeReceptiveField(unittest.TestCase):
 # #         self.assertTrue(body_lines[2].startswith("vgg"))
 
 
-# class TestComputeTransposedConv2d(unittest.TestCase):
-#     def test_when_given_3d_unbatched_input_and_weight_tensors_then_returns_values_matching_torch_implementation(
-#         self,
-#     ) -> None:
-#         # Given: A 3D unbatched input and weight tensor
-#         x = torch.randn(1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-#         expected_shape = torch.Size([1, 3, 3])
-#         expected_values = torch.nn.functional.conv_transpose2d(
-#             x.unsqueeze(0), weight
-#         ).squeeze(0)
-
-#         # When: We call compute_transposed_conv2d
-#         actual_values = compute_transposed_conv2d(x, weight)
-
-#         # Then: It returns the correct shape and values match the torch implementation
-#         self.assertEqual(actual_values.shape, expected_shape)
-#         self.assertTrue(torch.allclose(actual_values, expected_values))
-
-#     def test_when_stride_2_padding_0_then_output_shape_matches_formula(self) -> None:
-#         # Given: Stride 2, padding 0, kernel_size 2
-#         # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
-#         # (2 - 1) * 2 - 0 + 2 + 0 = 4
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d with stride=2
-#         actual = compute_transposed_conv2d(
-#             x, weight, stride=2, padding=0, output_padding=0
-#         )
-
-#         # Then: Output shape matches the formula
-#         self.assertEqual(actual.shape, torch.Size([2, 1, 4, 4]))
-
-#     def test_when_stride_2_padding_1_then_output_shape_matches_formula(self) -> None:
-#         # Given: Stride 2, padding 1, kernel_size 2
-#         # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
-#         # (2 - 1) * 2 - 2 * 1 + 2 + 0 = 2
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d with stride=2, padding=1
-#         actual = compute_transposed_conv2d(
-#             x, weight, stride=2, padding=1, output_padding=0
-#         )
-
-#         # Then: Output shape matches the formula
-#         self.assertEqual(actual.shape, torch.Size([2, 1, 2, 2]))
-
-#     def test_when_stride_2_padding_1_output_padding_1_then_output_shape_matches_formula(
-#         self,
-#     ) -> None:
-#         # Given: Stride 2, padding 1, output_padding 1
-#         # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
-#         # (2 - 1) * 2 - 2 * 1 + 2 + 1 = 3
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d with stride=2, padding=1, output_padding=1
-#         actual = compute_transposed_conv2d(
-#             x, weight, stride=2, padding=1, output_padding=1
-#         )
-
-#         # Then: Output shape matches the formula
-#         self.assertEqual(actual.shape, torch.Size([2, 1, 3, 3]))
-
-#     def test_when_numeric_values_with_stride_1_padding_0_then_matches_torch_implementation(
-#         self,
-#     ) -> None:
-#         # Given: Default stride and padding
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
-#         actual = compute_transposed_conv2d(x, weight, stride=1, padding=0)
-#         expected = torch.nn.functional.conv_transpose2d(x, weight, stride=1, padding=0)
-
-#         # Then: Values match
-#         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
-
-#     def test_when_numeric_values_with_stride_2_padding_0_then_matches_torch_implementation(
-#         self,
-#     ) -> None:
-#         # Given: Classic 2x upsampling with stride=2, padding=0
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
-#         actual = compute_transposed_conv2d(x, weight, stride=2, padding=0)
-#         expected = torch.nn.functional.conv_transpose2d(x, weight, stride=2, padding=0)
-
-#         # Then: Values match
-#         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
-
-#     def test_when_numeric_values_with_stride_2_padding_1_then_matches_torch_implementation(
-#         self,
-#     ) -> None:
-#         # Given: Stride=2, padding=1
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
-#         actual = compute_transposed_conv2d(x, weight, stride=2, padding=1)
-#         expected = torch.nn.functional.conv_transpose2d(x, weight, stride=2, padding=1)
-
-#         # Then: Values match
-#         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
-
-#     def test_when_numeric_values_with_stride_2_padding_1_output_padding_1_then_matches_torch_implementation(
-#         self,
-#     ) -> None:
-#         # Given: Stride=2, padding=1, output_padding=1
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
-#         actual = compute_transposed_conv2d(
-#             x, weight, stride=2, padding=1, output_padding=1
-#         )
-#         expected = torch.nn.functional.conv_transpose2d(
-#             x, weight, stride=2, padding=1, output_padding=1
-#         )
-
-#         # Then: Values match
-#         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
-
-#     def test_when_padding_increases_by_1_then_output_shrinks_by_2_per_dimension(
-#         self,
-#     ) -> None:
-#         # Given: Two calls with padding differing by 1
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 3, 3)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d with padding=0 and padding=1
-#         actual_p0 = compute_transposed_conv2d(x, weight, stride=1, padding=0)
-#         actual_p1 = compute_transposed_conv2d(x, weight, stride=1, padding=1)
-
-#         # Then: Each spatial dimension of p1 is 2 smaller than p0
-#         self.assertEqual(actual_p0.shape[-2] - actual_p1.shape[-2], 2)
-#         self.assertEqual(actual_p0.shape[-1] - actual_p1.shape[-1], 2)
-
-#     def test_when_unbatched_input_then_matches_batched_with_batch_size_1(self) -> None:
-#         # Given: Same data as unbatched 3D and batched 4D
-#         torch.manual_seed(42)
-#         x_unbatched = torch.randn(1, 2, 2)
-#         x_batched = x_unbatched.unsqueeze(0)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d on both
-#         actual_unbatched = compute_transposed_conv2d(x_unbatched, weight)
-#         actual_batched = compute_transposed_conv2d(x_batched, weight)
-
-#         # Then: Unbatched output matches batched[0]
-#         self.assertTrue(torch.allclose(actual_unbatched, actual_batched[0]))
-#         self.assertEqual(actual_unbatched.dim(), 3)
-#         self.assertEqual(actual_batched.dim(), 4)
-
-#     def test_when_bias_is_provided_then_matches_torch_implementation_with_bias(
-#         self,
-#     ) -> None:
-#         # Given: Input, weight, and bias
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-#         bias = torch.randn(1)
-
-#         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d with bias
-#         actual = compute_transposed_conv2d(x, weight, bias=bias)
-#         expected = torch.nn.functional.conv_transpose2d(x, weight, bias=bias)
-
-#         # Then: Values match
-#         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
-
-#     def test_when_bias_is_none_then_behaves_like_zero_bias(self) -> None:
-#         # Given: Input and weight
-#         torch.manual_seed(42)
-#         x = torch.randn(2, 1, 2, 2)
-#         weight = torch.randn(1, 1, 2, 2)
-
-#         # When: We call compute_transposed_conv2d with and without bias
-#         actual_no_bias = compute_transposed_conv2d(x, weight, bias=None)
-#         actual_zero_bias = compute_transposed_conv2d(x, weight, bias=torch.zeros(1))
-
-#         # Then: They produce the same output
-#         self.assertTrue(torch.allclose(actual_no_bias, actual_zero_bias))
-
-#     def test_when_x_and_weight_require_grad_then_gradients_flow(self) -> None:
-#         # Given: Input and weight with requires_grad=True
-#         x = torch.randn(2, 1, 2, 2, requires_grad=True)
-#         weight = torch.randn(1, 1, 2, 2, requires_grad=True)
-
-#         # When: We compute output and backprop
-#         output = compute_transposed_conv2d(x, weight)
-#         loss = output.sum()
-#         loss.backward()
-
-#         # Then: Gradients are computed and non-zero
-#         self.assertIsNotNone(x.grad)
-#         self.assertIsNotNone(weight.grad)
-#         self.assertTrue((x.grad != 0).any())
-#         self.assertTrue((weight.grad != 0).any())
-
-
-# class TestUpsampleNearestConv(unittest.TestCase):
-#     def test_when_scale_factor_2_then_output_doubles_spatial_size(self) -> None:
-#         # Given: A 4x4 input and a 3x3 same-channel-count weight
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(3, 3, 3, 3)
-
-#         # When: We call upsample_nearest_conv with scale_factor=2
-#         actual = upsample_nearest_conv(x, weight, scale_factor=2)
-
-#         # Then: The spatial size doubles and the channel count matches the weight's out_channels
-#         self.assertEqual(actual.shape, torch.Size([2, 3, 8, 8]))
-
-#     def test_when_called_then_output_is_finite(self) -> None:
-#         # Given: Random input and weight
-#         torch.manual_seed(0)
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(4, 3, 3, 3)
-
-#         # When: We call upsample_nearest_conv
-#         actual = upsample_nearest_conv(x, weight)
-
-#         # Then: Every value is finite
-#         self.assertTrue(torch.isfinite(actual).all())
-
-#     def test_when_every_replicated_pixel_is_identical_then_nearest_upsampling_has_no_blend(
-#         self,
-#     ) -> None:
-#         # Given: A 1x1 identity-ish weight so the convolution does not mix neighbors
-#         x = torch.randn(1, 1, 2, 2)
-#         weight = torch.ones(1, 1, 1, 1)
-
-#         # When: We call upsample_nearest_conv with scale_factor=2
-#         actual = upsample_nearest_conv(x, weight, scale_factor=2)
-
-#         # Then: Each 2x2 block of the output is a constant replica of its source pixel
-#         self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 0, 1]))
-#         self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 1, 0]))
-#         self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 1, 1]))
-
-
-# class TestUpsampleBilinearConv(unittest.TestCase):
-#     def test_when_scale_factor_2_then_output_doubles_spatial_size(self) -> None:
-#         # Given: A 4x4 input and a 3x3 same-channel-count weight
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(3, 3, 3, 3)
-
-#         # When: We call upsample_bilinear_conv with scale_factor=2
-#         actual = upsample_bilinear_conv(x, weight, scale_factor=2)
-
-#         # Then: The spatial size doubles and the channel count matches the weight's out_channels
-#         self.assertEqual(actual.shape, torch.Size([2, 3, 8, 8]))
-
-#     def test_when_called_then_output_is_finite(self) -> None:
-#         # Given: Random input and weight
-#         torch.manual_seed(0)
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(4, 3, 3, 3)
-
-#         # When: We call upsample_bilinear_conv
-#         actual = upsample_bilinear_conv(x, weight)
-
-#         # Then: Every value is finite
-#         self.assertTrue(torch.isfinite(actual).all())
-
-#     def test_when_input_is_constant_then_bilinear_interpolation_changes_nothing(
-#         self,
-#     ) -> None:
-#         # Given: A constant input and a 1x1 identity weight
-#         x = torch.full((1, 1, 4, 4), 3.0)
-#         weight = torch.ones(1, 1, 1, 1)
-
-#         # When: We call upsample_bilinear_conv with scale_factor=2
-#         actual = upsample_bilinear_conv(x, weight, scale_factor=2)
-
-#         # Then: Interpolating a constant surface stays constant
-#         self.assertTrue(torch.allclose(actual, torch.full_like(actual, 3.0)))
-
-
-# class TestPixelShuffleUpsample(unittest.TestCase):
-#     def test_when_upscale_factor_2_then_spatial_size_doubles_and_channels_divide_by_4(
-#         self,
-#     ) -> None:
-#         # Given: A 4x4 input and a weight sized for 2 out_channels at upscale_factor=2
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(2 * 2**2, 3, 3, 3)
-
-#         # When: We call pixel_shuffle_upsample with upscale_factor=2
-#         actual = pixel_shuffle_upsample(x, weight, upscale_factor=2)
-
-#         # Then: Spatial size doubles, channel count is the pre-shuffle count divided by 4
-#         self.assertEqual(actual.shape, torch.Size([2, 2, 8, 8]))
-
-#     def test_when_called_then_output_is_finite(self) -> None:
-#         # Given: Random input and weight
-#         torch.manual_seed(0)
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(1 * 2**2, 3, 3, 3)
-
-#         # When: We call pixel_shuffle_upsample
-#         actual = pixel_shuffle_upsample(x, weight)
-
-#         # Then: Every value is finite
-#         self.assertTrue(torch.isfinite(actual).all())
-
-#     def test_when_called_then_matches_conv2d_followed_by_pixel_shuffle(self) -> None:
-#         # Given: Random input and weight
-#         torch.manual_seed(0)
-#         x = torch.randn(2, 3, 4, 4)
-#         weight = torch.randn(1 * 3**2, 3, 3, 3)
-#         expected = torch.nn.functional.pixel_shuffle(
-#             torch.nn.functional.conv2d(x, weight, padding=1), 3
-#         )
-
-#         # When: We call pixel_shuffle_upsample with upscale_factor=3
-#         actual = pixel_shuffle_upsample(x, weight, upscale_factor=3)
-
-#         # Then: Values match the hand-composed reference
-#         self.assertTrue(torch.allclose(actual, expected))
+class TestComputeTransposedConv2d(unittest.TestCase):
+    def test_when_given_3d_unbatched_input_and_weight_tensors_then_returns_values_matching_torch_implementation(
+        self,
+    ) -> None:
+        # Given: A 3D unbatched input and weight tensor
+        x = torch.randn(1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        expected_shape = torch.Size([1, 3, 3])
+        expected_values = torch.nn.functional.conv_transpose2d(
+            x.unsqueeze(0), weight
+        ).squeeze(0)
+        # When: We call compute_transposed_conv2d
+        actual_values = compute_transposed_conv2d(x, weight)
+        # Then: It returns the correct shape and values match the torch implementation
+        self.assertEqual(actual_values.shape, expected_shape)
+        self.assertTrue(torch.allclose(actual_values, expected_values))
+
+    def test_when_stride_2_padding_0_then_output_shape_matches_formula(self) -> None:
+        # Given: Stride 2, padding 0, kernel_size 2
+        # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
+        # (2 - 1) * 2 - 0 + 2 + 0 = 4
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d with stride=2
+        actual = compute_transposed_conv2d(
+            x, weight, stride=2, padding=0, output_padding=0
+        )
+        # Then: Output shape matches the formula
+        self.assertEqual(actual.shape, torch.Size([2, 1, 4, 4]))
+
+    def test_when_stride_2_padding_1_then_output_shape_matches_formula(self) -> None:
+        # Given: Stride 2, padding 1, kernel_size 2
+        # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
+        # (2 - 1) * 2 - 2 * 1 + 2 + 0 = 2
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d with stride=2, padding=1
+        actual = compute_transposed_conv2d(
+            x, weight, stride=2, padding=1, output_padding=0
+        )
+        # Then: Output shape matches the formula
+        self.assertEqual(actual.shape, torch.Size([2, 1, 2, 2]))
+
+    def test_when_stride_2_padding_1_output_padding_1_then_output_shape_matches_formula(
+        self,
+    ) -> None:
+        # Given: Stride 2, padding 1, output_padding 1
+        # Formula: (in - 1) * stride - 2 * padding + kernel_size + output_padding
+        # (2 - 1) * 2 - 2 * 1 + 2 + 1 = 3
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d with stride=2, padding=1, output_padding=1
+        actual = compute_transposed_conv2d(
+            x, weight, stride=2, padding=1, output_padding=1
+        )
+        # Then: Output shape matches the formula
+        self.assertEqual(actual.shape, torch.Size([2, 1, 3, 3]))
+
+    def test_when_numeric_values_with_stride_1_padding_0_then_matches_torch_implementation(
+        self,
+    ) -> None:
+        # Given: Default stride and padding
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
+        actual = compute_transposed_conv2d(x, weight, stride=1, padding=0)
+        expected = torch.nn.functional.conv_transpose2d(
+            x, weight, stride=1, padding=0)
+        # Then: Values match
+        self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
+
+    def test_when_numeric_values_with_stride_2_padding_0_then_matches_torch_implementation(
+        self,
+    ) -> None:
+        # Given: Classic 2x upsampling with stride=2, padding=0
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
+        actual = compute_transposed_conv2d(x, weight, stride=2, padding=0)
+        expected = torch.nn.functional.conv_transpose2d(
+            x, weight, stride=2, padding=0)
+        # Then: Values match
+        self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
+
+    def test_when_numeric_values_with_stride_2_padding_1_then_matches_torch_implementation(
+        self,
+    ) -> None:
+        # Given: Stride=2, padding=1
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
+        actual = compute_transposed_conv2d(x, weight, stride=2, padding=1)
+        expected = torch.nn.functional.conv_transpose2d(
+            x, weight, stride=2, padding=1)
+        # Then: Values match
+        self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
+
+    def test_when_numeric_values_with_stride_2_padding_1_output_padding_1_then_matches_torch_implementation(
+        self,
+    ) -> None:
+        # Given: Stride=2, padding=1, output_padding=1
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
+        actual = compute_transposed_conv2d(
+            x, weight, stride=2, padding=1, output_padding=1
+        )
+        expected = torch.nn.functional.conv_transpose2d(
+            x, weight, stride=2, padding=1, output_padding=1
+        )
+        # Then: Values match
+        self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
+
+    def test_when_padding_increases_by_1_then_output_shrinks_by_2_per_dimension(
+        self,
+    ) -> None:
+        # Given: Two calls with padding differing by 1
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 3, 3)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d with padding=0 and padding=1
+        actual_p0 = compute_transposed_conv2d(x, weight, stride=1, padding=0)
+        actual_p1 = compute_transposed_conv2d(x, weight, stride=1, padding=1)
+        # Then: Each spatial dimension of p1 is 2 smaller than p0
+        self.assertEqual(actual_p0.shape[-2] - actual_p1.shape[-2], 2)
+        self.assertEqual(actual_p0.shape[-1] - actual_p1.shape[-1], 2)
+
+    def test_when_unbatched_input_then_matches_batched_with_batch_size_1(self) -> None:
+        # Given: Same data as unbatched 3D and batched 4D
+        torch.manual_seed(42)
+        x_unbatched = torch.randn(1, 2, 2)
+        x_batched = x_unbatched.unsqueeze(0)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d on both
+        actual_unbatched = compute_transposed_conv2d(x_unbatched, weight)
+        actual_batched = compute_transposed_conv2d(x_batched, weight)
+        # Then: Unbatched output matches batched[0]
+        self.assertTrue(torch.allclose(actual_unbatched, actual_batched[0]))
+        self.assertEqual(actual_unbatched.dim(), 3)
+        self.assertEqual(actual_batched.dim(), 4)
+
+    def test_when_bias_is_provided_then_matches_torch_implementation_with_bias(
+        self,
+    ) -> None:
+        # Given: Input, weight, and bias
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        bias = torch.randn(1)
+        # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d with bias
+        actual = compute_transposed_conv2d(x, weight, bias=bias)
+        expected = torch.nn.functional.conv_transpose2d(x, weight, bias=bias)
+        # Then: Values match
+        self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
+
+    def test_when_bias_is_none_then_behaves_like_zero_bias(self) -> None:
+        # Given: Input and weight
+        torch.manual_seed(42)
+        x = torch.randn(2, 1, 2, 2)
+        weight = torch.randn(1, 1, 2, 2)
+        # When: We call compute_transposed_conv2d with and without bias
+        actual_no_bias = compute_transposed_conv2d(x, weight, bias=None)
+        actual_zero_bias = compute_transposed_conv2d(
+            x, weight, bias=torch.zeros(1))
+        # Then: They produce the same output
+        self.assertTrue(torch.allclose(actual_no_bias, actual_zero_bias))
+
+    def test_when_x_and_weight_require_grad_then_gradients_flow(self) -> None:
+        # Given: Input and weight with requires_grad=True
+        x = torch.randn(2, 1, 2, 2, requires_grad=True)
+        weight = torch.randn(1, 1, 2, 2, requires_grad=True)
+        # When: We compute output and backprop
+        output = compute_transposed_conv2d(x, weight)
+        loss = output.sum()
+        loss.backward()
+        # Then: Gradients are computed and non-zero
+        self.assertIsNotNone(x.grad)
+        self.assertIsNotNone(weight.grad)
+        self.assertTrue((x.grad != 0).any())
+        self.assertTrue((weight.grad != 0).any())
+
+
+class TestUpsampleNearestConv(unittest.TestCase):
+    def test_when_scale_factor_2_then_output_doubles_spatial_size(self) -> None:
+        # Given: A 4x4 input and a 3x3 same-channel-count weight
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(3, 3, 3, 3)
+        # When: We call upsample_nearest_conv with scale_factor=2
+        actual = upsample_nearest_conv(x, weight, scale_factor=2)
+        # Then: The spatial size doubles and the channel count matches the weight's out_channels
+        self.assertEqual(actual.shape, torch.Size([2, 3, 8, 8]))
+
+    def test_when_called_then_output_is_finite(self) -> None:
+        # Given: Random input and weight
+        torch.manual_seed(0)
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(4, 3, 3, 3)
+        # When: We call upsample_nearest_conv
+        actual = upsample_nearest_conv(x, weight)
+        # Then: Every value is finite
+        self.assertTrue(torch.isfinite(actual).all())
+
+    def test_when_every_replicated_pixel_is_identical_then_nearest_upsampling_has_no_blend(
+        self,
+    ) -> None:
+        # Given: A 1x1 identity-ish weight so the convolution does not mix neighbors
+        x = torch.randn(1, 1, 2, 2)
+        weight = torch.ones(1, 1, 1, 1)
+        # When: We call upsample_nearest_conv with scale_factor=2
+        actual = upsample_nearest_conv(x, weight, scale_factor=2)
+        # Then: Each 2x2 block of the output is a constant replica of its source pixel
+        self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 0, 1]))
+        self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 1, 0]))
+        self.assertTrue(torch.allclose(actual[0, 0, 0, 0], actual[0, 0, 1, 1]))
+
+
+class TestUpsampleBilinearConv(unittest.TestCase):
+    def test_when_scale_factor_2_then_output_doubles_spatial_size(self) -> None:
+        # Given: A 4x4 input and a 3x3 same-channel-count weight
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(3, 3, 3, 3)
+        # When: We call upsample_bilinear_conv with scale_factor=2
+        actual = upsample_bilinear_conv(x, weight, scale_factor=2)
+        # Then: The spatial size doubles and the channel count matches the weight's out_channels
+        self.assertEqual(actual.shape, torch.Size([2, 3, 8, 8]))
+
+    def test_when_called_then_output_is_finite(self) -> None:
+        # Given: Random input and weight
+        torch.manual_seed(0)
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(4, 3, 3, 3)
+        # When: We call upsample_bilinear_conv
+        actual = upsample_bilinear_conv(x, weight)
+        # Then: Every value is finite
+        self.assertTrue(torch.isfinite(actual).all())
+
+    def test_when_input_is_constant_then_bilinear_interpolation_changes_nothing(
+        self,
+    ) -> None:
+        # Given: A constant input and a 1x1 identity weight
+        x = torch.full((1, 1, 4, 4), 3.0)
+        weight = torch.ones(1, 1, 1, 1)
+        # When: We call upsample_bilinear_conv with scale_factor=2
+        actual = upsample_bilinear_conv(x, weight, scale_factor=2)
+        # Then: Interpolating a constant surface stays constant
+        self.assertTrue(torch.allclose(actual, torch.full_like(actual, 3.0)))
+
+
+class TestPixelShuffleUpsample(unittest.TestCase):
+    def test_when_upscale_factor_2_then_spatial_size_doubles_and_channels_divide_by_4(
+        self,
+    ) -> None:
+        # Given: A 4x4 input and a weight sized for 2 out_channels at upscale_factor=2
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(2 * 2**2, 3, 3, 3)
+        # When: We call pixel_shuffle_upsample with upscale_factor=2
+        actual = pixel_shuffle_upsample(x, weight, upscale_factor=2)
+        # Then: Spatial size doubles, channel count is the pre-shuffle count divided by 4
+        self.assertEqual(actual.shape, torch.Size([2, 2, 8, 8]))
+
+    def test_when_called_then_output_is_finite(self) -> None:
+        # Given: Random input and weight
+        torch.manual_seed(0)
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(1 * 2**2, 3, 3, 3)
+        # When: We call pixel_shuffle_upsample
+        actual = pixel_shuffle_upsample(x, weight)
+        # Then: Every value is finite
+        self.assertTrue(torch.isfinite(actual).all())
+
+    def test_when_called_then_matches_conv2d_followed_by_pixel_shuffle(self) -> None:
+        # Given: Random input and weight
+        torch.manual_seed(0)
+        x = torch.randn(2, 3, 4, 4)
+        weight = torch.randn(1 * 3**2, 3, 3, 3)
+        expected = torch.nn.functional.pixel_shuffle(
+            torch.nn.functional.conv2d(x, weight, padding=1), 3
+        )
+        # When: We call pixel_shuffle_upsample with upscale_factor=3
+        actual = pixel_shuffle_upsample(x, weight, upscale_factor=3)
+        # Then: Values match the hand-composed reference
+        self.assertTrue(torch.allclose(actual, expected))
 
 
 # class TestComputeBoundaryWeightMap(unittest.TestCase):
