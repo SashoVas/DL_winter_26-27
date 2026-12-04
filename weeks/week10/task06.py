@@ -9,8 +9,7 @@ from dl_lib.vision.unet import UNet
 def main() -> int:
     torch.manual_seed(0)
     images, trimaps = load_oxford_pet_segmentation("train", num_images=16)
-    test_images, test_trimaps = load_oxford_pet_segmentation(
-        "val", num_images=16)
+    test_images, test_trimaps = load_oxford_pet_segmentation("val", num_images=16)
 
     configs = [
         ("no skips", False),

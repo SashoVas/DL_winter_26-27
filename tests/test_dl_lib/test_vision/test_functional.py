@@ -5,19 +5,19 @@ from torch.utils.data import Subset
 from torchvision.datasets import CIFAR10, FashionMNIST, ImageFolder
 
 from dl_lib.vision.functional import (
-    #     compute_boundary_weight_map,
+    compute_boundary_weight_map,
     compute_receptive_field,
-    pixel_shuffle_upsample,
-    upsample_bilinear_conv,
-    upsample_nearest_conv,
-    #     weighted_cross_entropy_2d,
+    compute_transposed_conv2d,
+    compute_unet_paper_boundary_weight_map,
     load_cifar10_loaders,
     load_clouds_loaders,
     load_fashion_mnist_loaders,
-    compute_transposed_conv2d,
-    #     compute_unet_paper_boundary_weight_map,
     load_oxford_pet_segmentation,
     make_overlay,
+    pixel_shuffle_upsample,
+    upsample_bilinear_conv,
+    upsample_nearest_conv,
+    weighted_cross_entropy_2d,
 )
 
 
@@ -354,8 +354,7 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        images, _ = load_oxford_pet_segmentation(
-            split="train", num_images=num_images)
+        images, _ = load_oxford_pet_segmentation(split="train", num_images=num_images)
         # Assert
         self.assertEqual(tuple(images.shape), (num_images, 3, 128, 128))
         self.assertEqual(images.dtype, torch.float32)
@@ -366,8 +365,7 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        _, masks = load_oxford_pet_segmentation(
-            split="train", num_images=num_images)
+        _, masks = load_oxford_pet_segmentation(split="train", num_images=num_images)
         # Assert
         self.assertEqual(tuple(masks.shape), (num_images, 128, 128))
         self.assertEqual(masks.dtype, torch.int64)
@@ -388,8 +386,7 @@ class TestLoadOxfordPetSegmentation(unittest.TestCase):
         # Arrange
         num_images = 2
         # Act
-        images, masks = load_oxford_pet_segmentation(
-            split="val", num_images=num_images)
+        images, masks = load_oxford_pet_segmentation(split="val", num_images=num_images)
         # Assert
         self.assertEqual(images.shape[0], num_images)
         self.assertEqual(masks.shape[0], num_images)
@@ -431,8 +428,7 @@ class TestMakeOverlay(unittest.TestCase):
         image = torch.rand(3, 4, 4)
         mask = torch.zeros(4, 4, dtype=torch.long)
         alpha = 1.0
-        expected_color = torch.tensor(
-            [0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
+        expected_color = torch.tensor([0.9, 0.2, 0.2]).view(3, 1, 1).expand(3, 4, 4)
         # Act
         actual = make_overlay(image, mask, alpha=alpha)
         # Assert
@@ -501,15 +497,11 @@ class TestComputeReceptiveField(unittest.TestCase):
         expected_with_leading_stride_2 = 1 + (3 - 1) * 1 + (3 - 1) * 2
         expected_with_trailing_stride_2 = 1 + (3 - 1) * 1 + (3 - 1) * 1
         # Act
-        actual_with_leading_stride_2 = compute_receptive_field(
-            [(3, 2), (3, 1)])
-        actual_with_trailing_stride_2 = compute_receptive_field(
-            [(3, 1), (3, 2)])
+        actual_with_leading_stride_2 = compute_receptive_field([(3, 2), (3, 1)])
+        actual_with_trailing_stride_2 = compute_receptive_field([(3, 1), (3, 2)])
         # Assert
-        self.assertEqual(actual_with_leading_stride_2,
-                         expected_with_leading_stride_2)
-        self.assertEqual(actual_with_trailing_stride_2,
-                         expected_with_trailing_stride_2)
+        self.assertEqual(actual_with_leading_stride_2, expected_with_leading_stride_2)
+        self.assertEqual(actual_with_trailing_stride_2, expected_with_trailing_stride_2)
 
 
 # # SOLUTION SET-ASIDE
@@ -682,8 +674,7 @@ class TestComputeTransposedConv2d(unittest.TestCase):
         weight = torch.randn(1, 1, 2, 2)
         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
         actual = compute_transposed_conv2d(x, weight, stride=1, padding=0)
-        expected = torch.nn.functional.conv_transpose2d(
-            x, weight, stride=1, padding=0)
+        expected = torch.nn.functional.conv_transpose2d(x, weight, stride=1, padding=0)
         # Then: Values match
         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
 
@@ -696,8 +687,7 @@ class TestComputeTransposedConv2d(unittest.TestCase):
         weight = torch.randn(1, 1, 2, 2)
         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
         actual = compute_transposed_conv2d(x, weight, stride=2, padding=0)
-        expected = torch.nn.functional.conv_transpose2d(
-            x, weight, stride=2, padding=0)
+        expected = torch.nn.functional.conv_transpose2d(x, weight, stride=2, padding=0)
         # Then: Values match
         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
 
@@ -710,8 +700,7 @@ class TestComputeTransposedConv2d(unittest.TestCase):
         weight = torch.randn(1, 1, 2, 2)
         # When: We call both compute_transposed_conv2d and torch.nn.functional.conv_transpose2d
         actual = compute_transposed_conv2d(x, weight, stride=2, padding=1)
-        expected = torch.nn.functional.conv_transpose2d(
-            x, weight, stride=2, padding=1)
+        expected = torch.nn.functional.conv_transpose2d(x, weight, stride=2, padding=1)
         # Then: Values match
         self.assertTrue(torch.allclose(actual, expected, rtol=1e-5, atol=1e-6))
 
@@ -781,8 +770,7 @@ class TestComputeTransposedConv2d(unittest.TestCase):
         weight = torch.randn(1, 1, 2, 2)
         # When: We call compute_transposed_conv2d with and without bias
         actual_no_bias = compute_transposed_conv2d(x, weight, bias=None)
-        actual_zero_bias = compute_transposed_conv2d(
-            x, weight, bias=torch.zeros(1))
+        actual_zero_bias = compute_transposed_conv2d(x, weight, bias=torch.zeros(1))
         # Then: They produce the same output
         self.assertTrue(torch.allclose(actual_no_bias, actual_zero_bias))
 
@@ -903,159 +891,137 @@ class TestPixelShuffleUpsample(unittest.TestCase):
         self.assertTrue(torch.allclose(actual, expected))
 
 
-# class TestComputeBoundaryWeightMap(unittest.TestCase):
-#     def test_when_called_then_output_has_same_shape_as_mask(self):
-#         # Given
-#         mask = torch.randint(0, 2, (6, 6))
+class TestComputeBoundaryWeightMap(unittest.TestCase):
+    def test_when_called_then_output_has_same_shape_as_mask(self):
+        # Given
+        mask = torch.randint(0, 2, (6, 6))
+        # When
+        actual = compute_boundary_weight_map(mask)
+        # Then
+        self.assertEqual(actual.shape, mask.shape)
 
-#         # When
-#         actual = compute_boundary_weight_map(mask)
+    def test_when_pixel_is_near_a_class_boundary_then_its_weight_is_higher_than_a_far_pixel(
+        self,
+    ):
+        # Given: left half is class 0, right half is class 1
+        mask = torch.zeros(8, 8, dtype=torch.long)
+        mask[:, 4:] = 1
+        near_boundary = (4, 3)
+        far_from_boundary = (4, 0)
+        # When
+        weight_map = compute_boundary_weight_map(mask)
+        # Then
+        self.assertGreater(weight_map[near_boundary], weight_map[far_from_boundary])
 
-#         # Then
-#         self.assertEqual(actual.shape, mask.shape)
+    def test_when_a_class_is_rare_then_its_pixels_get_a_higher_class_weight(self):
+        # Given: a single rare foreground pixel in a background-only mask, boundary term zeroed
+        mask = torch.zeros(8, 8, dtype=torch.long)
+        mask[0, 0] = 1
+        # When
+        weight_map = compute_boundary_weight_map(mask, w0=0.0)
+        # Then
+        self.assertGreater(weight_map[0, 0].item(), weight_map[7, 7].item())
 
-#     def test_when_pixel_is_near_a_class_boundary_then_its_weight_is_higher_than_a_far_pixel(
-#         self,
-#     ):
-#         # Given: left half is class 0, right half is class 1
-#         mask = torch.zeros(8, 8, dtype=torch.long)
-#         mask[:, 4:] = 1
-#         near_boundary = (4, 3)
-#         far_from_boundary = (4, 0)
-
-#         # When
-#         weight_map = compute_boundary_weight_map(mask)
-
-#         # Then
-#         self.assertGreater(weight_map[near_boundary], weight_map[far_from_boundary])
-
-#     def test_when_a_class_is_rare_then_its_pixels_get_a_higher_class_weight(self):
-#         # Given: a single rare foreground pixel in a background-only mask, boundary term zeroed
-#         mask = torch.zeros(8, 8, dtype=torch.long)
-#         mask[0, 0] = 1
-
-#         # When
-#         weight_map = compute_boundary_weight_map(mask, w0=0.0)
-
-#         # Then
-#         self.assertGreater(weight_map[0, 0].item(), weight_map[7, 7].item())
-
-#     def test_when_mask_has_a_single_class_then_every_pixel_gets_the_same_weight(self):
-#         # Given: every pixel is the same class, so no pixel has a differently-labeled neighbor
-#         mask = torch.zeros(4, 4, dtype=torch.long)
-
-#         # When
-#         weight_map = compute_boundary_weight_map(mask)
-
-#         # Then: with no boundary to measure against, every pixel keeps the same fallback weight
-#         self.assertTrue(
-#             torch.allclose(weight_map, weight_map[0, 0] * torch.ones_like(weight_map))
-#         )
+    def test_when_mask_has_a_single_class_then_every_pixel_gets_the_same_weight(self):
+        # Given: every pixel is the same class, so no pixel has a differently-labeled neighbor
+        mask = torch.zeros(4, 4, dtype=torch.long)
+        # When
+        weight_map = compute_boundary_weight_map(mask)
+        # Then: with no boundary to measure against, every pixel keeps the same fallback weight
+        self.assertTrue(
+            torch.allclose(weight_map, weight_map[0, 0] * torch.ones_like(weight_map))
+        )
 
 
-# class TestComputeUnetPaperBoundaryWeightMap(unittest.TestCase):
-#     def test_when_called_then_output_has_same_shape_as_mask(self):
-#         # Given
-#         instance_mask = torch.zeros(10, 10, dtype=torch.long)
-#         instance_mask[2:8, 1:4] = 1
-#         instance_mask[2:8, 6:9] = 2
+class TestComputeUnetPaperBoundaryWeightMap(unittest.TestCase):
+    def test_when_called_then_output_has_same_shape_as_mask(self):
+        # Given
+        instance_mask = torch.zeros(10, 10, dtype=torch.long)
+        instance_mask[2:8, 1:4] = 1
+        instance_mask[2:8, 6:9] = 2
+        # When
+        actual = compute_unet_paper_boundary_weight_map(instance_mask)
+        # Then
+        self.assertEqual(actual.shape, instance_mask.shape)
 
-#         # When
-#         actual = compute_unet_paper_boundary_weight_map(instance_mask)
+    def test_when_two_instances_touch_then_the_gap_pixel_weight_is_higher_than_a_far_pixel(
+        self,
+    ):
+        # Given: two instances separated by a one-pixel background gap at column 5
+        instance_mask = torch.zeros(10, 10, dtype=torch.long)
+        instance_mask[2:8, 1:4] = 1
+        instance_mask[2:8, 6:9] = 2
+        gap_pixel = (4, 5)
+        far_pixel = (0, 0)
+        # When
+        weight_map = compute_unet_paper_boundary_weight_map(instance_mask)
+        # Then
+        self.assertGreater(weight_map[gap_pixel], weight_map[far_pixel])
 
-#         # Then
-#         self.assertEqual(actual.shape, instance_mask.shape)
+    def test_when_fewer_than_two_instances_then_falls_back_to_the_class_weight_alone(
+        self,
+    ):
+        # Given: a single instance, so there is no second instance to measure against
+        instance_mask = torch.zeros(4, 4, dtype=torch.long)
+        instance_mask[0, 0] = 1
+        foreground = (instance_mask > 0).long()
+        class_freq = (
+            torch.bincount(foreground.flatten(), minlength=2).float()
+            / foreground.numel()
+        )
+        expected = 1.0 / class_freq[foreground].clamp(min=1e-6)
+        # When
+        actual = compute_unet_paper_boundary_weight_map(instance_mask)
+        # Then
+        self.assertTrue(torch.allclose(actual, expected))
 
-#     def test_when_two_instances_touch_then_the_gap_pixel_weight_is_higher_than_a_far_pixel(
-#         self,
-#     ):
-#         # Given: two instances separated by a one-pixel background gap at column 5
-#         instance_mask = torch.zeros(10, 10, dtype=torch.long)
-#         instance_mask[2:8, 1:4] = 1
-#         instance_mask[2:8, 6:9] = 2
-#         gap_pixel = (4, 5)
-#         far_pixel = (0, 0)
-
-#         # When
-#         weight_map = compute_unet_paper_boundary_weight_map(instance_mask)
-
-#         # Then
-#         self.assertGreater(weight_map[gap_pixel], weight_map[far_pixel])
-
-#     def test_when_fewer_than_two_instances_then_falls_back_to_the_class_weight_alone(
-#         self,
-#     ):
-#         # Given: a single instance, so there is no second instance to measure against
-#         instance_mask = torch.zeros(4, 4, dtype=torch.long)
-#         instance_mask[0, 0] = 1
-#         foreground = (instance_mask > 0).long()
-#         class_freq = (
-#             torch.bincount(foreground.flatten(), minlength=2).float()
-#             / foreground.numel()
-#         )
-#         expected = 1.0 / class_freq[foreground].clamp(min=1e-6)
-
-#         # When
-#         actual = compute_unet_paper_boundary_weight_map(instance_mask)
-
-#         # Then
-#         self.assertTrue(torch.allclose(actual, expected))
-
-#     def test_when_no_instances_then_falls_back_to_the_class_weight_alone(self):
-#         # Given: an all-background mask
-#         instance_mask = torch.zeros(4, 4, dtype=torch.long)
-
-#         # When
-#         actual = compute_unet_paper_boundary_weight_map(instance_mask)
-
-#         # Then: every pixel is background, so class weight is uniform and finite
-#         self.assertTrue(torch.isfinite(actual).all())
-#         self.assertTrue(torch.allclose(actual, actual[0, 0] * torch.ones_like(actual)))
+    def test_when_no_instances_then_falls_back_to_the_class_weight_alone(self):
+        # Given: an all-background mask
+        instance_mask = torch.zeros(4, 4, dtype=torch.long)
+        # When
+        actual = compute_unet_paper_boundary_weight_map(instance_mask)
+        # Then: every pixel is background, so class weight is uniform and finite
+        self.assertTrue(torch.isfinite(actual).all())
+        self.assertTrue(torch.allclose(actual, actual[0, 0] * torch.ones_like(actual)))
 
 
-# class TestWeightedCrossEntropy2d(unittest.TestCase):
-#     def test_when_weight_map_is_uniform_then_matches_plain_cross_entropy_mean(self):
-#         # Given
-#         torch.manual_seed(0)
-#         logits = torch.randn(2, 3, 4, 4)
-#         target = torch.randint(0, 3, (2, 4, 4))
-#         weight_map = torch.ones(2, 4, 4)
-#         expected = torch.nn.functional.cross_entropy(logits, target)
+class TestWeightedCrossEntropy2d(unittest.TestCase):
+    def test_when_weight_map_is_uniform_then_matches_plain_cross_entropy_mean(self):
+        # Given
+        torch.manual_seed(0)
+        logits = torch.randn(2, 3, 4, 4)
+        target = torch.randint(0, 3, (2, 4, 4))
+        weight_map = torch.ones(2, 4, 4)
+        expected = torch.nn.functional.cross_entropy(logits, target)
+        # When
+        actual = weighted_cross_entropy_2d(logits, target, weight_map)
+        # Then
+        self.assertTrue(torch.allclose(actual, expected))
 
-#         # When
-#         actual = weighted_cross_entropy_2d(logits, target, weight_map)
+    def test_when_called_then_matches_a_hand_computed_weighted_mean(self):
+        # Given
+        torch.manual_seed(0)
+        logits = torch.randn(2, 3, 4, 4)
+        target = torch.randint(0, 3, (2, 4, 4))
+        weight_map = torch.rand(2, 4, 4) + 0.1
+        per_pixel_loss = torch.nn.functional.cross_entropy(
+            logits, target, reduction="none"
+        )
+        expected = (per_pixel_loss * weight_map).sum() / weight_map.sum()
+        # When
+        actual = weighted_cross_entropy_2d(logits, target, weight_map)
+        # Then
+        self.assertTrue(torch.allclose(actual, expected))
 
-#         # Then
-#         self.assertTrue(torch.allclose(actual, expected))
-
-#     def test_when_called_then_matches_a_hand_computed_weighted_mean(self):
-#         # Given
-#         torch.manual_seed(0)
-#         logits = torch.randn(2, 3, 4, 4)
-#         target = torch.randint(0, 3, (2, 4, 4))
-#         weight_map = torch.rand(2, 4, 4) + 0.1
-#         per_pixel_loss = torch.nn.functional.cross_entropy(
-#             logits, target, reduction="none"
-#         )
-#         expected = (per_pixel_loss * weight_map).sum() / weight_map.sum()
-
-#         # When
-#         actual = weighted_cross_entropy_2d(logits, target, weight_map)
-
-#         # Then
-#         self.assertTrue(torch.allclose(actual, expected))
-
-#     def test_when_logits_require_grad_then_gradients_flow(self):
-#         # Given
-#         torch.manual_seed(0)
-#         logits = torch.randn(2, 3, 4, 4, requires_grad=True)
-#         target = torch.randint(0, 3, (2, 4, 4))
-#         weight_map = torch.rand(2, 4, 4) + 0.1
-
-#         # When
-#         loss = weighted_cross_entropy_2d(logits, target, weight_map)
-#         loss.backward()
-
-#         # Then
-#         self.assertIsNotNone(logits.grad)
-#         self.assertTrue(torch.isfinite(logits.grad).all())
+    def test_when_logits_require_grad_then_gradients_flow(self):
+        # Given
+        torch.manual_seed(0)
+        logits = torch.randn(2, 3, 4, 4, requires_grad=True)
+        target = torch.randint(0, 3, (2, 4, 4))
+        weight_map = torch.rand(2, 4, 4) + 0.1
+        # When
+        loss = weighted_cross_entropy_2d(logits, target, weight_map)
+        loss.backward()
+        # Then
+        self.assertIsNotNone(logits.grad)
+        self.assertTrue(torch.isfinite(logits.grad).all())

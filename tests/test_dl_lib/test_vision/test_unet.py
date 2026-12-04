@@ -28,8 +28,7 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2,
-                     base_channels=8, use_skips=True)
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=True)
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -44,8 +43,7 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2,
-                     base_channels=8, use_skips=False)
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=False)
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -60,8 +58,7 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2,
-                     base_channels=8, use_skips=(1,))
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=(1,))
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -72,66 +69,63 @@ class TestInit(unittest.TestCase):
         # Assert
         self.assertEqual(in_channels, [64, 32, 16, 16])
 
+    #     def test_when_norm_is_none_then_no_normalization_layer_is_inserted(self):
+    #         # Arrange
+    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, norm=None)
 
-#     def test_when_norm_is_none_then_no_normalization_layer_is_inserted(self):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, norm=None)
+    #         # Act
+    #         has_norm_layer = any(
+    #             isinstance(layer, (torch.nn.BatchNorm2d, torch.nn.GroupNorm))
+    #             for layer in model.enc1
+    #         )
 
-#         # Act
-#         has_norm_layer = any(
-#             isinstance(layer, (torch.nn.BatchNorm2d, torch.nn.GroupNorm))
-#             for layer in model.enc1
-#         )
+    #         # Assert
+    #         self.assertFalse(has_norm_layer)
 
-#         # Assert
-#         self.assertFalse(has_norm_layer)
+    #     def test_when_norm_is_batch_norm_2d_then_each_encoder_stage_inserts_it_after_every_conv(
+    #         self,
+    #     ):
+    #         # Arrange
+    #         model = UNet(
+    #             in_channels=3, num_classes=2, base_channels=8, norm=torch.nn.BatchNorm2d
+    #         )
 
-#     def test_when_norm_is_batch_norm_2d_then_each_encoder_stage_inserts_it_after_every_conv(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(
-#             in_channels=3, num_classes=2, base_channels=8, norm=torch.nn.BatchNorm2d
-#         )
+    #         # Act
+    #         norm_layers = [
+    #             layer for layer in model.enc1 if isinstance(layer, torch.nn.BatchNorm2d)
+    #         ]
 
-#         # Act
-#         norm_layers = [
-#             layer for layer in model.enc1 if isinstance(layer, torch.nn.BatchNorm2d)
-#         ]
+    #         # Assert
+    #         self.assertEqual(len(norm_layers), 2)
 
-#         # Assert
-#         self.assertEqual(len(norm_layers), 2)
+    #     def test_when_separable_is_false_then_each_encoder_stage_uses_a_plain_conv2d(self):
+    #         # Arrange
+    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=False)
 
-#     def test_when_separable_is_false_then_each_encoder_stage_uses_a_plain_conv2d(self):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=False)
+    #         # Act
+    #         first_conv = model.enc1[0]
 
-#         # Act
-#         first_conv = model.enc1[0]
+    #         # Assert
+    #         self.assertIsInstance(first_conv, torch.nn.Conv2d)
+    #         self.assertNotIsInstance(first_conv, DepthwiseSeparableConv2d)
 
-#         # Assert
-#         self.assertIsInstance(first_conv, torch.nn.Conv2d)
-#         self.assertNotIsInstance(first_conv, DepthwiseSeparableConv2d)
+    #     def test_when_separable_is_true_then_each_encoder_stage_uses_depthwise_separable_conv2d(
+    #         self,
+    #     ):
+    #         # Arrange
+    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=True)
 
-#     def test_when_separable_is_true_then_each_encoder_stage_uses_depthwise_separable_conv2d(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=True)
+    #         # Act
+    #         first_conv = model.enc1[0]
 
-#         # Act
-#         first_conv = model.enc1[0]
-
-#         # Assert
-#         self.assertIsInstance(first_conv, DepthwiseSeparableConv2d)
-
+    #         # Assert
+    #         self.assertIsInstance(first_conv, DepthwiseSeparableConv2d)
 
     def test_when_transposed_up_is_false_then_up_stages_are_bilinear_upsample_sequences(
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2,
-                     base_channels=8, transposed_up=False)
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, transposed_up=False)
         # Act
         up4 = model.up4
         # Assert
@@ -142,8 +136,7 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2,
-                     base_channels=8, transposed_up=True)
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, transposed_up=True)
         # Act
         up4 = model.up4
         # Assert
@@ -366,32 +359,30 @@ class TestParameters(unittest.TestCase):
     def test_when_called_then_returns_every_parameter_from_every_named_sub_layer(self):
         # Arrange
         model = UNet(in_channels=3, num_classes=2)
-        expected = sum(len(list(layer.parameters()))
-                       for layer in model._layers())
+        expected = sum(len(list(layer.parameters())) for layer in model._layers())
         # Act
         actual = len(model.parameters())
         # Assert
         self.assertEqual(actual, expected)
         self.assertGreater(actual, 0)
 
+    #     def test_when_separable_is_true_then_the_model_has_fewer_parameters_than_the_standard_version(
+    #         self,
+    #     ):
+    #         # Arrange
+    #         standard_model = UNet(
+    #             in_channels=3, num_classes=2, base_channels=8, separable=False
+    #         )
+    #         separable_model = UNet(
+    #             in_channels=3, num_classes=2, base_channels=8, separable=True
+    #         )
 
-#     def test_when_separable_is_true_then_the_model_has_fewer_parameters_than_the_standard_version(
-#         self,
-#     ):
-#         # Arrange
-#         standard_model = UNet(
-#             in_channels=3, num_classes=2, base_channels=8, separable=False
-#         )
-#         separable_model = UNet(
-#             in_channels=3, num_classes=2, base_channels=8, separable=True
-#         )
+    #         # Act
+    #         standard_count = sum(p.numel() for p in standard_model.parameters())
+    #         separable_count = sum(p.numel() for p in separable_model.parameters())
 
-#         # Act
-#         standard_count = sum(p.numel() for p in standard_model.parameters())
-#         separable_count = sum(p.numel() for p in separable_model.parameters())
-
-#         # Assert
-#         self.assertLess(separable_count, standard_count)
+    #         # Assert
+    #         self.assertLess(separable_count, standard_count)
 
     def test_when_transposed_up_is_true_at_the_papers_own_width_then_parameter_count_matches_the_papers_own_count_within_a_tenth_of_a_percent(
         self,
@@ -421,8 +412,7 @@ class TestParameters(unittest.TestCase):
         )
         # Act
         bilinear_count = sum(p.numel() for p in bilinear_model.parameters())
-        transposed_count = sum(p.numel()
-                               for p in transposed_model.parameters())
+        transposed_count = sum(p.numel() for p in transposed_model.parameters())
         # Assert
         self.assertLess(transposed_count, bilinear_count)
 
@@ -494,8 +484,7 @@ class TestDeriveParameterCount(unittest.TestCase):
         base_channels, in_channels, num_classes = 1, 1, 1
         expected = 7692
         # Act
-        actual = derive_parameter_count(
-            base_channels, in_channels, num_classes)
+        actual = derive_parameter_count(base_channels, in_channels, num_classes)
         # Assert
         self.assertEqual(actual, expected)
 
@@ -513,7 +502,6 @@ class TestDeriveParameterCount(unittest.TestCase):
         )
         expected = sum(param.numel() for param in model.parameters())
         # Act
-        actual = derive_parameter_count(
-            base_channels, in_channels, num_classes)
+        actual = derive_parameter_count(base_channels, in_channels, num_classes)
         # Assert
         self.assertEqual(actual, expected)

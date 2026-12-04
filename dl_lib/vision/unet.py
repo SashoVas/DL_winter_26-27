@@ -71,10 +71,8 @@ class UNet(Module):
                 in_channels, out_channels, kernel_size=2, stride=2
             )
         return torch.nn.Sequential(
-            torch.nn.Upsample(scale_factor=2, mode="bilinear",
-                              align_corners=False),
-            torch.nn.Conv2d(in_channels, out_channels,
-                            kernel_size=3, padding=1),
+            torch.nn.Upsample(scale_factor=2, mode="bilinear", align_corners=False),
+            torch.nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
         )
 
     def _build_decoder(self, base_channels: int, num_classes: int):
@@ -144,8 +142,7 @@ class UNet(Module):
             ),
             torch.nn.ReLU(),
         )
-        self.final_conv = torch.nn.Conv2d(
-            decoder_channels4, num_classes, kernel_size=1)
+        self.final_conv = torch.nn.Conv2d(decoder_channels4, num_classes, kernel_size=1)
 
     def __init__(
         self,
@@ -154,13 +151,12 @@ class UNet(Module):
         base_channels: int = 8,
         use_skips: bool | tuple[int, ...] = True,
         padding: int = 1,
-        transposed_up: bool = False
+        transposed_up: bool = False,
     ):
         super().__init__()
         self.padding = padding
         self.transposed_up = transposed_up
-        self.skip_stages = {
-            1, 2, 3, 4} if use_skips is True else set(use_skips or ())
+        self.skip_stages = {1, 2, 3, 4} if use_skips is True else set(use_skips or ())
 
         self._build_encoder(in_channels, base_channels)
 
@@ -206,7 +202,7 @@ class UNet(Module):
     def _center_crop(skip, x):
         dh = (skip.shape[2] - x.shape[2]) // 2
         dw = (skip.shape[3] - x.shape[3]) // 2
-        return skip[:, :, dh: dh + x.shape[2], dw: dw + x.shape[3]]
+        return skip[:, :, dh : dh + x.shape[2], dw : dw + x.shape[3]]
 
     def _layers(self) -> list:
         return [
@@ -245,23 +241,37 @@ class UNet(Module):
         return self
 
 
-def derive_parameter_count(base_channels: int, in_channels: int, num_classes: int) -> int:
-    total_params = in_channels * 3*3 * base_channels + base_channels + \
-        base_channels * 3*3 * base_channels + base_channels
+def derive_parameter_count(
+    base_channels: int, in_channels: int, num_classes: int
+) -> int:
+    total_params = (
+        in_channels * 3 * 3 * base_channels
+        + base_channels
+        + base_channels * 3 * 3 * base_channels
+        + base_channels
+    )
 
     for i in range(1, 5):
-        channels_in = base_channels * 2**(i - 1)
+        channels_in = base_channels * 2 ** (i - 1)
         channels_out = base_channels * 2**i
-        total_params += channels_in * 3*3 * channels_out + \
-            channels_out + channels_out * 3*3 * channels_out + channels_out
+        total_params += (
+            channels_in * 3 * 3 * channels_out
+            + channels_out
+            + channels_out * 3 * 3 * channels_out
+            + channels_out
+        )
 
     for i in range(4, 0, -1):
-        channels_out = base_channels * 2**(i - 1)
+        channels_out = base_channels * 2 ** (i - 1)
         channels_in = channels_out * 2
 
-        total_params += channels_in * 2*2 * channels_out + channels_out
-        total_params += channels_in * 3*3 * channels_out + channels_out + channels_out * 3 * \
-            3 * channels_out + channels_out
+        total_params += channels_in * 2 * 2 * channels_out + channels_out
+        total_params += (
+            channels_in * 3 * 3 * channels_out
+            + channels_out
+            + channels_out * 3 * 3 * channels_out
+            + channels_out
+        )
 
     total_params += base_channels * num_classes + num_classes
     return total_params
