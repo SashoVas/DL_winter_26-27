@@ -29,7 +29,7 @@ def main() -> int:
         f"FcnSegmenter           {(end - start) / 100 * 1000}     {test_eval['mean_iou']:.4f}"
     )
 
-    model = UNet(in_channels=3, num_classes=3)
+    model = UNet(in_channels=3, num_classes=3, use_skips=False)
     start = time.time()
     train_segmenter(model, images, trimaps, 100, batch_size=4)
     end = time.time()

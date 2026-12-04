@@ -4,7 +4,7 @@ import torch
 
 # from dl_lib.vision.conv import DepthwiseSeparableConv2d
 # from dl_lib.vision.mobilenet import MobileNetV1Encoder
-from dl_lib.vision.unet import UNet  # , derive_parameter_count
+from dl_lib.vision.unet import UNet, derive_parameter_count
 
 
 class TestInit(unittest.TestCase):
@@ -28,7 +28,8 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=True)
+        model = UNet(in_channels=3, num_classes=2,
+                     base_channels=8, use_skips=True)
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -43,7 +44,8 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=False)
+        model = UNet(in_channels=3, num_classes=2,
+                     base_channels=8, use_skips=False)
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -58,7 +60,8 @@ class TestInit(unittest.TestCase):
         self,
     ):
         # Arrange
-        model = UNet(in_channels=3, num_classes=2, base_channels=8, use_skips=(1,))
+        model = UNet(in_channels=3, num_classes=2,
+                     base_channels=8, use_skips=(1,))
         # Act
         in_channels = [
             model.dec4[0].in_channels,
@@ -122,43 +125,40 @@ class TestInit(unittest.TestCase):
 #         # Assert
 #         self.assertIsInstance(first_conv, DepthwiseSeparableConv2d)
 
-#     def test_when_transposed_up_is_false_then_up_stages_are_bilinear_upsample_sequences(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, transposed_up=False)
 
-#         # Act
-#         up4 = model.up4
+    def test_when_transposed_up_is_false_then_up_stages_are_bilinear_upsample_sequences(
+        self,
+    ):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=2,
+                     base_channels=8, transposed_up=False)
+        # Act
+        up4 = model.up4
+        # Assert
+        self.assertIsInstance(up4, torch.nn.Sequential)
+        self.assertIsInstance(up4[0], torch.nn.Upsample)
 
-#         # Assert
-#         self.assertIsInstance(up4, torch.nn.Sequential)
-#         self.assertIsInstance(up4[0], torch.nn.Upsample)
+    def test_when_transposed_up_is_true_then_up_stages_are_a_single_conv_transpose_2d(
+        self,
+    ):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=2,
+                     base_channels=8, transposed_up=True)
+        # Act
+        up4 = model.up4
+        # Assert
+        self.assertIsInstance(up4, torch.nn.ConvTranspose2d)
+        self.assertEqual(up4.kernel_size, (2, 2))
+        self.assertEqual(up4.stride, (2, 2))
 
-#     def test_when_transposed_up_is_true_then_up_stages_are_a_single_conv_transpose_2d(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, transposed_up=True)
-
-#         # Act
-#         up4 = model.up4
-
-#         # Assert
-#         self.assertIsInstance(up4, torch.nn.ConvTranspose2d)
-#         self.assertEqual(up4.kernel_size, (2, 2))
-#         self.assertEqual(up4.stride, (2, 2))
-
-#     def test_when_initialized_then_final_conv_is_a_1x1_convolution_to_num_classes(self):
-#         # Arrange
-#         model = UNet(in_channels=3, num_classes=7, base_channels=8)
-
-#         # Act
-#         final_conv = model.final_conv
-
-#         # Assert
-#         self.assertEqual(final_conv.out_channels, 7)
-#         self.assertEqual(final_conv.kernel_size, (1, 1))
+    def test_when_initialized_then_final_conv_is_a_1x1_convolution_to_num_classes(self):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=7, base_channels=8)
+        # Act
+        final_conv = model.final_conv
+        # Assert
+        self.assertEqual(final_conv.out_channels, 7)
+        self.assertEqual(final_conv.kernel_size, (1, 1))
 
 
 class TestEncoderParameter(unittest.TestCase):
@@ -280,37 +280,37 @@ class TestForward(unittest.TestCase):
     #         # Assert
     #         self.assertEqual(actual_shape, expected_shape)
 
-    #     def test_when_transposed_up_is_true_then_output_spatial_resolution_still_matches_the_input(
-    #         self,
-    #     ):
-    #         # Arrange
-    #         model = UNet(in_channels=3, num_classes=5, transposed_up=True)
-    #         input_batch = torch.randn(2, 3, 64, 64)
-    #         expected_shape = torch.Size([2, 5, 64, 64])
+    def test_when_transposed_up_is_true_then_output_spatial_resolution_still_matches_the_input(
+        self,
+    ):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=5, transposed_up=True)
+        input_batch = torch.randn(2, 3, 64, 64)
+        expected_shape = torch.Size([2, 5, 64, 64])
 
-    #         # Act
-    #         actual_shape = model(input_batch).shape
+        # Act
+        actual_shape = model(input_batch).shape
 
-    #         # Assert
-    #         self.assertEqual(actual_shape, expected_shape)
+        # Assert
+        self.assertEqual(actual_shape, expected_shape)
 
-    #    def test_when_padding_is_0_and_transposed_up_is_true_then_the_papers_own_572_input_shrinks_to_388(
-    #        self,
-    #    ):
-    #        # Arrange
-    #        model = UNet(
-    #            in_channels=1,
-    #            num_classes=2,
-    #            base_channels=64,
-    #            padding=0,
-    #            transposed_up=True,
-    #        )
-    #        input_batch = torch.randn(1, 1, 572, 572)
-    #        expected_shape = torch.Size([1, 2, 388, 388])
-    #        # Act
-    #        actual_shape = model(input_batch).shape
-    #        # Assert
-    #        self.assertEqual(actual_shape, expected_shape)
+    def test_when_padding_is_0_and_transposed_up_is_true_then_the_papers_own_572_input_shrinks_to_388(
+        self,
+    ):
+        # Arrange
+        model = UNet(
+            in_channels=1,
+            num_classes=2,
+            base_channels=64,
+            padding=0,
+            transposed_up=True,
+        )
+        input_batch = torch.randn(1, 1, 572, 572)
+        expected_shape = torch.Size([1, 2, 388, 388])
+        # Act
+        actual_shape = model(input_batch).shape
+        # Assert
+        self.assertEqual(actual_shape, expected_shape)
 
     def test_when_called_then_output_is_finite(self):
         # Arrange
@@ -366,7 +366,8 @@ class TestParameters(unittest.TestCase):
     def test_when_called_then_returns_every_parameter_from_every_named_sub_layer(self):
         # Arrange
         model = UNet(in_channels=3, num_classes=2)
-        expected = sum(len(list(layer.parameters())) for layer in model._layers())
+        expected = sum(len(list(layer.parameters()))
+                       for layer in model._layers())
         # Act
         actual = len(model.parameters())
         # Assert
@@ -392,41 +393,38 @@ class TestParameters(unittest.TestCase):
 #         # Assert
 #         self.assertLess(separable_count, standard_count)
 
-#     def test_when_transposed_up_is_true_at_the_papers_own_width_then_parameter_count_matches_the_papers_own_count_within_a_tenth_of_a_percent(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(
-#             in_channels=1,
-#             num_classes=2,
-#             base_channels=64,
-#             transposed_up=True,
-#         )
-#         paper_parameter_count = 31_030_000
+    def test_when_transposed_up_is_true_at_the_papers_own_width_then_parameter_count_matches_the_papers_own_count_within_a_tenth_of_a_percent(
+        self,
+    ):
+        # Arrange
+        model = UNet(
+            in_channels=1,
+            num_classes=2,
+            base_channels=64,
+            transposed_up=True,
+        )
+        paper_parameter_count = 31_030_000
+        # Act
+        actual = sum(p.numel() for p in model.parameters())
+        # Assert
+        self.assertAlmostEqual(actual / paper_parameter_count, 1.0, places=3)
 
-#         # Act
-#         actual = sum(p.numel() for p in model.parameters())
-
-#         # Assert
-#         self.assertAlmostEqual(actual / paper_parameter_count, 1.0, places=3)
-
-#     def test_when_transposed_up_is_true_then_up_stage_has_fewer_parameters_than_the_bilinear_default(
-#         self,
-#     ):
-#         # Arrange
-#         bilinear_model = UNet(
-#             in_channels=1, num_classes=2, base_channels=64, transposed_up=False
-#         )
-#         transposed_model = UNet(
-#             in_channels=1, num_classes=2, base_channels=64, transposed_up=True
-#         )
-
-#         # Act
-#         bilinear_count = sum(p.numel() for p in bilinear_model.parameters())
-#         transposed_count = sum(p.numel() for p in transposed_model.parameters())
-
-#         # Assert
-#         self.assertLess(transposed_count, bilinear_count)
+    def test_when_transposed_up_is_true_then_up_stage_has_fewer_parameters_than_the_bilinear_default(
+        self,
+    ):
+        # Arrange
+        bilinear_model = UNet(
+            in_channels=1, num_classes=2, base_channels=64, transposed_up=False
+        )
+        transposed_model = UNet(
+            in_channels=1, num_classes=2, base_channels=64, transposed_up=True
+        )
+        # Act
+        bilinear_count = sum(p.numel() for p in bilinear_model.parameters())
+        transposed_count = sum(p.numel()
+                               for p in transposed_model.parameters())
+        # Assert
+        self.assertLess(transposed_count, bilinear_count)
 
 
 class TestTrain(unittest.TestCase):
@@ -488,36 +486,34 @@ class TestTo(unittest.TestCase):
         self.assertIs(actual, model)
 
 
-# class TestDeriveParameterCount(unittest.TestCase):
-#     def test_when_given_base_channels_one_then_matches_the_hand_derived_closed_form_sum(
-#         self,
-#     ):
-#         # Arrange
-#         base_channels, in_channels, num_classes = 1, 1, 1
-#         expected = 7692
+class TestDeriveParameterCount(unittest.TestCase):
+    def test_when_given_base_channels_one_then_matches_the_hand_derived_closed_form_sum(
+        self,
+    ):
+        # Arrange
+        base_channels, in_channels, num_classes = 1, 1, 1
+        expected = 7692
+        # Act
+        actual = derive_parameter_count(
+            base_channels, in_channels, num_classes)
+        # Assert
+        self.assertEqual(actual, expected)
 
-#         # Act
-#         actual = derive_parameter_count(base_channels, in_channels, num_classes)
-
-#         # Assert
-#         self.assertEqual(actual, expected)
-
-#     def test_when_given_a_transposed_up_model_then_matches_its_measured_parameter_count(
-#         self,
-#     ):
-#         # Arrange
-#         base_channels, in_channels, num_classes = 4, 3, 2
-#         model = UNet(
-#             in_channels=in_channels,
-#             num_classes=num_classes,
-#             base_channels=base_channels,
-#             padding=0,
-#             transposed_up=True,
-#         )
-#         expected = sum(param.numel() for param in model.parameters())
-
-#         # Act
-#         actual = derive_parameter_count(base_channels, in_channels, num_classes)
-
-#         # Assert
-#         self.assertEqual(actual, expected)
+    def test_when_given_a_transposed_up_model_then_matches_its_measured_parameter_count(
+        self,
+    ):
+        # Arrange
+        base_channels, in_channels, num_classes = 4, 3, 2
+        model = UNet(
+            in_channels=in_channels,
+            num_classes=num_classes,
+            base_channels=base_channels,
+            padding=0,
+            transposed_up=True,
+        )
+        expected = sum(param.numel() for param in model.parameters())
+        # Act
+        actual = derive_parameter_count(
+            base_channels, in_channels, num_classes)
+        # Assert
+        self.assertEqual(actual, expected)
