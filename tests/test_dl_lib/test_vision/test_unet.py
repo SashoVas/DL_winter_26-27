@@ -2,8 +2,8 @@ import unittest
 
 import torch
 
-# from dl_lib.vision.conv import DepthwiseSeparableConv2d
-# from dl_lib.vision.mobilenet import MobileNetV1Encoder
+from dl_lib.vision.conv import DepthwiseSeparableConv2d
+from dl_lib.vision.mobilenet import MobileNetV1Encoder
 from dl_lib.vision.unet import UNet, derive_parameter_count
 
 
@@ -69,57 +69,49 @@ class TestInit(unittest.TestCase):
         # Assert
         self.assertEqual(in_channels, [64, 32, 16, 16])
 
-    #     def test_when_norm_is_none_then_no_normalization_layer_is_inserted(self):
-    #         # Arrange
-    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, norm=None)
+    def test_when_norm_is_none_then_no_normalization_layer_is_inserted(self):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, norm=None)
+        # Act
+        has_norm_layer = any(
+            isinstance(layer, (torch.nn.BatchNorm2d, torch.nn.GroupNorm))
+            for layer in model.enc1
+        )
+        # Assert
+        self.assertFalse(has_norm_layer)
 
-    #         # Act
-    #         has_norm_layer = any(
-    #             isinstance(layer, (torch.nn.BatchNorm2d, torch.nn.GroupNorm))
-    #             for layer in model.enc1
-    #         )
+    def test_when_norm_is_batch_norm_2d_then_each_encoder_stage_inserts_it_after_every_conv(
+        self,
+    ):
+        # Arrange
+        model = UNet(
+            in_channels=3, num_classes=2, base_channels=8, norm=torch.nn.BatchNorm2d
+        )
+        # Act
+        norm_layers = [
+            layer for layer in model.enc1 if isinstance(layer, torch.nn.BatchNorm2d)
+        ]
+        # Assert
+        self.assertEqual(len(norm_layers), 2)
 
-    #         # Assert
-    #         self.assertFalse(has_norm_layer)
+    def test_when_separable_is_false_then_each_encoder_stage_uses_a_plain_conv2d(self):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=False)
+        # Act
+        first_conv = model.enc1[0]
+        # Assert
+        self.assertIsInstance(first_conv, torch.nn.Conv2d)
+        self.assertNotIsInstance(first_conv, DepthwiseSeparableConv2d)
 
-    #     def test_when_norm_is_batch_norm_2d_then_each_encoder_stage_inserts_it_after_every_conv(
-    #         self,
-    #     ):
-    #         # Arrange
-    #         model = UNet(
-    #             in_channels=3, num_classes=2, base_channels=8, norm=torch.nn.BatchNorm2d
-    #         )
-
-    #         # Act
-    #         norm_layers = [
-    #             layer for layer in model.enc1 if isinstance(layer, torch.nn.BatchNorm2d)
-    #         ]
-
-    #         # Assert
-    #         self.assertEqual(len(norm_layers), 2)
-
-    #     def test_when_separable_is_false_then_each_encoder_stage_uses_a_plain_conv2d(self):
-    #         # Arrange
-    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=False)
-
-    #         # Act
-    #         first_conv = model.enc1[0]
-
-    #         # Assert
-    #         self.assertIsInstance(first_conv, torch.nn.Conv2d)
-    #         self.assertNotIsInstance(first_conv, DepthwiseSeparableConv2d)
-
-    #     def test_when_separable_is_true_then_each_encoder_stage_uses_depthwise_separable_conv2d(
-    #         self,
-    #     ):
-    #         # Arrange
-    #         model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=True)
-
-    #         # Act
-    #         first_conv = model.enc1[0]
-
-    #         # Assert
-    #         self.assertIsInstance(first_conv, DepthwiseSeparableConv2d)
+    def test_when_separable_is_true_then_each_encoder_stage_uses_depthwise_separable_conv2d(
+        self,
+    ):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, separable=True)
+        # Act
+        first_conv = model.enc1[0]
+        # Assert
+        self.assertIsInstance(first_conv, DepthwiseSeparableConv2d)
 
     def test_when_transposed_up_is_false_then_up_stages_are_bilinear_upsample_sequences(
         self,
@@ -163,53 +155,47 @@ class TestEncoderParameter(unittest.TestCase):
         # Assert
         self.assertIsInstance(model.enc1, torch.nn.Sequential)
 
+    def test_when_encoder_is_given_then_the_model_does_not_build_its_own_plain_encoder_stages(
+        self,
+    ):
+        # Arrange & Act
+        model = UNet(
+            in_channels=3,
+            num_classes=2,
+            base_channels=8,
+            encoder=MobileNetV1Encoder(in_channels=3, base_channels=8),
+        )
+        # Assert
+        self.assertFalse(hasattr(model, "enc1"))
 
-#     def test_when_encoder_is_given_then_the_model_does_not_build_its_own_plain_encoder_stages(
-#         self,
-#     ):
-#         # Arrange & Act
-#         model = UNet(
-#             in_channels=3,
-#             num_classes=2,
-#             base_channels=8,
-#             encoder=MobileNetV1Encoder(in_channels=3, base_channels=8),
-#         )
+    def test_when_encoder_is_given_then_forward_still_returns_per_pixel_logits_with_same_spatial_resolution(
+        self,
+    ):
+        # Arrange
+        model = UNet(
+            in_channels=3,
+            num_classes=5,
+            base_channels=8,
+            encoder=MobileNetV1Encoder(in_channels=3, base_channels=8),
+        )
+        input_batch = torch.randn(2, 3, 64, 64)
+        expected_shape = torch.Size([2, 5, 64, 64])
+        # Act
+        actual_shape = model(input_batch).shape
+        # Assert
+        self.assertEqual(actual_shape, expected_shape)
 
-#         # Assert
-#         self.assertFalse(hasattr(model, "enc1"))
-
-#     def test_when_encoder_is_given_then_forward_still_returns_per_pixel_logits_with_same_spatial_resolution(
-#         self,
-#     ):
-#         # Arrange
-#         model = UNet(
-#             in_channels=3,
-#             num_classes=5,
-#             base_channels=8,
-#             encoder=MobileNetV1Encoder(in_channels=3, base_channels=8),
-#         )
-#         input_batch = torch.randn(2, 3, 64, 64)
-#         expected_shape = torch.Size([2, 5, 64, 64])
-
-#         # Act
-#         actual_shape = model(input_batch).shape
-
-#         # Assert
-#         self.assertEqual(actual_shape, expected_shape)
-
-#     def test_when_encoder_is_given_then_its_parameters_are_included_in_the_models_own_parameters(
-#         self,
-#     ):
-#         # Arrange
-#         encoder = MobileNetV1Encoder(in_channels=3, base_channels=8)
-#         model = UNet(in_channels=3, num_classes=2, base_channels=8, encoder=encoder)
-#         expected_ids = {id(p) for p in encoder.parameters()}
-
-#         # Act
-#         actual_ids = {id(p) for p in model.parameters()}
-
-#         # Assert
-#         self.assertTrue(expected_ids.issubset(actual_ids))
+    def test_when_encoder_is_given_then_its_parameters_are_included_in_the_models_own_parameters(
+        self,
+    ):
+        # Arrange
+        encoder = MobileNetV1Encoder(in_channels=3, base_channels=8)
+        model = UNet(in_channels=3, num_classes=2, base_channels=8, encoder=encoder)
+        expected_ids = {id(p) for p in encoder.parameters()}
+        # Act
+        actual_ids = {id(p) for p in model.parameters()}
+        # Assert
+        self.assertTrue(expected_ids.issubset(actual_ids))
 
 
 class TestForward(unittest.TestCase):
@@ -259,19 +245,17 @@ class TestForward(unittest.TestCase):
         # Assert
         self.assertEqual(actual_shape, expected_shape)
 
-    #     def test_when_separable_is_true_then_output_spatial_resolution_still_matches_the_input(
-    #         self,
-    #     ):
-    #         # Arrange
-    #         model = UNet(in_channels=3, num_classes=5, separable=True)
-    #         input_batch = torch.randn(2, 3, 64, 64)
-    #         expected_shape = torch.Size([2, 5, 64, 64])
-
-    #         # Act
-    #         actual_shape = model(input_batch).shape
-
-    #         # Assert
-    #         self.assertEqual(actual_shape, expected_shape)
+    def test_when_separable_is_true_then_output_spatial_resolution_still_matches_the_input(
+        self,
+    ):
+        # Arrange
+        model = UNet(in_channels=3, num_classes=5, separable=True)
+        input_batch = torch.randn(2, 3, 64, 64)
+        expected_shape = torch.Size([2, 5, 64, 64])
+        # Act
+        actual_shape = model(input_batch).shape
+        # Assert
+        self.assertEqual(actual_shape, expected_shape)
 
     def test_when_transposed_up_is_true_then_output_spatial_resolution_still_matches_the_input(
         self,
@@ -366,23 +350,23 @@ class TestParameters(unittest.TestCase):
         self.assertEqual(actual, expected)
         self.assertGreater(actual, 0)
 
-    #     def test_when_separable_is_true_then_the_model_has_fewer_parameters_than_the_standard_version(
-    #         self,
-    #     ):
-    #         # Arrange
-    #         standard_model = UNet(
-    #             in_channels=3, num_classes=2, base_channels=8, separable=False
-    #         )
-    #         separable_model = UNet(
-    #             in_channels=3, num_classes=2, base_channels=8, separable=True
-    #         )
+    def test_when_separable_is_true_then_the_model_has_fewer_parameters_than_the_standard_version(
+        self,
+    ):
+        # Arrange
+        standard_model = UNet(
+            in_channels=3, num_classes=2, base_channels=8, separable=False
+        )
+        separable_model = UNet(
+            in_channels=3, num_classes=2, base_channels=8, separable=True
+        )
 
-    #         # Act
-    #         standard_count = sum(p.numel() for p in standard_model.parameters())
-    #         separable_count = sum(p.numel() for p in separable_model.parameters())
+        # Act
+        standard_count = sum(p.numel() for p in standard_model.parameters())
+        separable_count = sum(p.numel() for p in separable_model.parameters())
 
-    #         # Assert
-    #         self.assertLess(separable_count, standard_count)
+        # Assert
+        self.assertLess(separable_count, standard_count)
 
     def test_when_transposed_up_is_true_at_the_papers_own_width_then_parameter_count_matches_the_papers_own_count_within_a_tenth_of_a_percent(
         self,

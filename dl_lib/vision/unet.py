@@ -1,69 +1,41 @@
+from collections.abc import Callable
+
 import torch
 
 from dl_lib.nn.module import Module
+from dl_lib.vision.conv import DepthwiseSeparableConv2d
 
 
 class UNet(Module):
     def _build_encoder(self, in_channels: int, base_channels: int):
         self.enc1 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                in_channels, base_channels, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                base_channels, base_channels, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
+            *self._double_conv(in_channels, base_channels),
             torch.nn.MaxPool2d(2),
         )
         self.enc2 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                base_channels, base_channels * 2, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                base_channels * 2,
-                base_channels * 2,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
+            *self._double_conv(base_channels, base_channels * 2),
             torch.nn.MaxPool2d(2),
         )
         self.enc3 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                base_channels * 2,
-                base_channels * 4,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                base_channels * 4,
-                base_channels * 4,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
+            *self._double_conv(base_channels * 2, base_channels * 4),
             torch.nn.MaxPool2d(2),
         )
         self.enc4 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                base_channels * 4,
-                base_channels * 8,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                base_channels * 8,
-                base_channels * 8,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
+            *self._double_conv(base_channels * 4, base_channels * 8),
             torch.nn.MaxPool2d(2),
         )
+
+    def _double_conv(
+        self, in_channels: int, out_channels: int
+    ) -> list[torch.nn.Module]:
+        layers: list[torch.nn.Module] = []
+        for c_in in (in_channels, out_channels):
+            conv = DepthwiseSeparableConv2d if self.separable else torch.nn.Conv2d
+            layers.append(conv(c_in, out_channels, kernel_size=3, padding=self.padding))
+            if self.norm is not None:
+                layers.append(self.norm(out_channels))
+            layers.append(torch.nn.ReLU())
+        return layers
 
     def _make_up(self, in_channels: int, out_channels: int) -> torch.nn.Module:
         if self.transposed_up:
@@ -87,61 +59,16 @@ class UNet(Module):
         self.up1 = self._make_up(decoder_channels3, decoder_channels4)
 
         dec4_in = decoder_channels * 2 if 4 in self.skip_stages else decoder_channels
-        self.dec4 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                dec4_in, decoder_channels, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                decoder_channels, decoder_channels, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-        )
+        self.dec4 = torch.nn.Sequential(*self._double_conv(dec4_in, decoder_channels))
 
         dec3_in = decoder_channels2 * 2 if 3 in self.skip_stages else decoder_channels2
-        self.dec3 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                dec3_in, decoder_channels2, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                decoder_channels2,
-                decoder_channels2,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-        )
+        self.dec3 = torch.nn.Sequential(*self._double_conv(dec3_in, decoder_channels2))
 
         dec2_in = decoder_channels3 * 2 if 2 in self.skip_stages else decoder_channels3
-        self.dec2 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                dec2_in, decoder_channels3, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                decoder_channels3,
-                decoder_channels3,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-        )
+        self.dec2 = torch.nn.Sequential(*self._double_conv(dec2_in, decoder_channels3))
 
         dec1_in = decoder_channels4 * 2 if 1 in self.skip_stages else decoder_channels4
-        self.dec1 = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                dec1_in, decoder_channels4, kernel_size=3, padding=self.padding
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                decoder_channels4,
-                decoder_channels4,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-        )
+        self.dec1 = torch.nn.Sequential(*self._double_conv(dec1_in, decoder_channels4))
         self.final_conv = torch.nn.Conv2d(decoder_channels4, num_classes, kernel_size=1)
 
     def __init__(
@@ -152,41 +79,36 @@ class UNet(Module):
         use_skips: bool | tuple[int, ...] = True,
         padding: int = 1,
         transposed_up: bool = False,
+        norm: Callable[[int], torch.nn.Module] | None = None,
+        separable: bool = False,
+        encoder: Module | None = None,
     ):
         super().__init__()
         self.padding = padding
         self.transposed_up = transposed_up
+        self.norm = norm
+        self.separable = separable
         self.skip_stages = {1, 2, 3, 4} if use_skips is True else set(use_skips or ())
 
-        self._build_encoder(in_channels, base_channels)
-
-        self.bottleneck = torch.nn.Sequential(
-            torch.nn.Conv2d(
-                base_channels * 8,
-                base_channels * 16,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-            torch.nn.Conv2d(
-                base_channels * 16,
-                base_channels * 16,
-                kernel_size=3,
-                padding=self.padding,
-            ),
-            torch.nn.ReLU(),
-        )
+        self.encoder = encoder
+        if encoder is None:
+            self._build_encoder(in_channels, base_channels)
+            self.bottleneck = torch.nn.Sequential(
+                *self._double_conv(base_channels * 8, base_channels * 16)
+            )
 
         self._build_decoder(base_channels, num_classes)
 
     def forward(self, x):
-        skips = []
-        for enc in (self.enc1, self.enc2, self.enc3, self.enc4):
-            x = enc[:-1](x)
-            skips.append(x)
-            x = enc[-1](x)
-
-        x = self.bottleneck(x)
+        if self.encoder is not None:
+            *skips, x = self.encoder(x)
+        else:
+            skips = []
+            for enc in (self.enc1, self.enc2, self.enc3, self.enc4):
+                x = enc[:-1](x)
+                skips.append(x)
+                x = enc[-1](x)
+            x = self.bottleneck(x)
 
         ups = (self.up4, self.up3, self.up2, self.up1)
         decs = (self.dec4, self.dec3, self.dec2, self.dec1)
@@ -205,12 +127,13 @@ class UNet(Module):
         return skip[:, :, dh : dh + x.shape[2], dw : dw + x.shape[3]]
 
     def _layers(self) -> list:
+        encoder = (
+            [self.encoder]
+            if self.encoder is not None
+            else [self.enc1, self.enc2, self.enc3, self.enc4, self.bottleneck]
+        )
         return [
-            self.enc1,
-            self.enc2,
-            self.enc3,
-            self.enc4,
-            self.bottleneck,
+            *encoder,
             self.up4,
             self.dec4,
             self.up3,
