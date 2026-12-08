@@ -3,17 +3,16 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import torch
-from torch.utils.data import DataLoader, TensorDataset
-
-from dl_lib.metrics.functional import iou, mean_iou, pixel_accuracy
-from dl_lib.vision.functional import load_oxford_pet_segmentation
-from dl_lib.vision.mobilenet import MobileNetV1Encoder
-from dl_lib.vision.segmentation import compute_class_weights
-from dl_lib.vision.unet import UNet
 from torch.utils.data import DataLoader, Dataset, TensorDataset
 from torchvision import tv_tensors
 from torchvision.transforms import v2
+
+from dl_lib.metrics.functional import iou, mean_iou, pixel_accuracy
+from dl_lib.vision.functional import load_oxford_pet_segmentation
+from dl_lib.vision.segmentation import compute_class_weights
+from dl_lib.vision.unet import UNet
 
 
 class AugmentedSegmentationDataset(Dataset):
@@ -50,7 +49,9 @@ def get_device() -> torch.device:
     return torch.device(
         "cuda"
         if torch.cuda.is_available()
-        else "xpu" if torch.xpu.is_available() else "cpu"
+        else "xpu"
+        if torch.xpu.is_available()
+        else "cpu"
     )
 
 
@@ -81,6 +82,30 @@ def test_model(model, test_dataloader, criterion):
     )
 
 
+def show_examples(model, images, masks, k=3):
+    model.eval()
+    with torch.no_grad():
+        preds = torch.cat(
+            [model(x.to(get_device())).argmax(1).cpu() for x in images.split(32)]
+        )
+    scores = torch.tensor(
+        [mean_iou(m, p, NUM_CLASSES) for m, p in zip(masks, preds)]
+    ).nan_to_num()
+    order = scores.argsort(descending=True)
+    _, axes = plt.subplots(2 * k, 3, figsize=(9, 3 * 2 * k))
+    for row, i in zip(axes, torch.cat([order[:k], order[-k:]])):
+        for ax, img, title in zip(
+            row,
+            [images[i].permute(1, 2, 0), masks[i], preds[i]],
+            ["image", "ground truth", f"prediction (mIoU {scores[i]:.2f})"],
+        ):
+            ax.imshow(img, vmin=0, vmax=NUM_CLASSES - 1)
+            ax.set_title(title)
+            ax.axis("off")
+    plt.tight_layout()
+    plt.show()
+
+
 def train_model(
     model,
     optimizer: torch.optim.Optimizer,
@@ -89,6 +114,7 @@ def train_model(
     criterion: torch.nn.Module,
     num_epochs: int = 20,
     early_stopping_patience: int = 3,
+    scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
 ) -> dict:
     device = get_device()
     train_losses, val_losses, val_mean_ious = [], [], []
@@ -114,6 +140,11 @@ def train_model(
         val_mean_iou, val_border_iou, val_pixel_accuracy, val_loss = test_model(
             model, val_dataloader, criterion
         )
+        if scheduler is not None:
+            print("  scheduler step")
+            scheduler.step(val_loss) if isinstance(
+                scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau
+            ) else scheduler.step()
         train_losses.append(train_loss)
         val_losses.append(val_loss)
         val_mean_ious.append(val_mean_iou)
@@ -176,7 +207,7 @@ def main() -> int:
         weight=compute_class_weights(trimaps).to(device)
     )
 
-    batch_norm = torch.nn.BatchNorm2d
+    # batch_norm = torch.nn.BatchNorm2d
     # models: dict[str, Callable[[], UNet]] = {
     #    "no norm": lambda: UNet(3, NUM_CLASSES),
     #    "BatchNorm": lambda: UNet(3, NUM_CLASSES, norm=batch_norm),
@@ -270,20 +301,26 @@ def main() -> int:
         torch.manual_seed(0)
         model = build().to(device)
         start = time.time()
+        optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
         result = train_model(
             model,
-            torch.optim.AdamW(model.parameters(), lr=0.001),
+            optimizer,
             train_dataloader,
             val_dataloader,
             criterion,
             num_epochs=40,
             early_stopping_patience=6,
+            scheduler=torch.optim.lr_scheduler.ReduceLROnPlateau(
+                optimizer, factor=0.5, patience=2
+            ),
         )
         result["seconds"] = time.time() - start
         result["parameters"] = sum(p.numel() for p in model.parameters())
         result["test_mean_iou"], result["test_border_iou"], _, _ = test_model(
             model, test_dataloader, criterion
         )
+        show_examples(model, test_images, test_trimaps)
+
         results[name] = result
         del model
 

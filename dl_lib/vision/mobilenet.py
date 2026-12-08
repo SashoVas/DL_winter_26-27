@@ -20,8 +20,7 @@ class MobileNetV1Encoder(Module):
         super().__init__()
         self.norm = norm
         self.stem = torch.nn.Sequential(
-            torch.nn.Conv2d(in_channels, base_channels,
-                            kernel_size=3, padding=1),
+            torch.nn.Conv2d(in_channels, base_channels, kernel_size=3, padding=1),
             *self._norm_relu(base_channels),
         )
         self.stage1 = self._stage(base_channels, 2 * base_channels)
@@ -35,8 +34,7 @@ class MobileNetV1Encoder(Module):
 
     def _stage(self, in_channels: int, out_channels: int) -> torch.nn.Sequential:
         return torch.nn.Sequential(
-            DepthwiseSeparableConv2d(
-                in_channels, out_channels, 3, stride=2, padding=1),
+            DepthwiseSeparableConv2d(in_channels, out_channels, 3, stride=2, padding=1),
             *self._norm_relu(out_channels),
             DepthwiseSeparableConv2d(
                 out_channels, out_channels, 3, stride=1, padding=1
