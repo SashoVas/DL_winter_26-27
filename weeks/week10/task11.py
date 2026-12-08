@@ -11,7 +11,36 @@ from dl_lib.vision.functional import load_oxford_pet_segmentation
 from dl_lib.vision.mobilenet import MobileNetV1Encoder
 from dl_lib.vision.segmentation import compute_class_weights
 from dl_lib.vision.unet import UNet
+from torch.utils.data import DataLoader, Dataset, TensorDataset
+from torchvision import tv_tensors
+from torchvision.transforms import v2
 
+
+class AugmentedSegmentationDataset(Dataset):
+    def __init__(self, images: torch.Tensor, masks: torch.Tensor, transform):
+        self.images = images
+        self.masks = masks
+        self.transform = transform
+
+    def __len__(self) -> int:
+        return len(self.images)
+
+    def __getitem__(self, index: int):
+        image = tv_tensors.Image(self.images[index])
+        mask = tv_tensors.Mask(self.masks[index])
+        image, mask = self.transform(image, mask)
+        return image.as_subclass(torch.Tensor), mask.as_subclass(torch.Tensor)
+
+
+TRAIN_TRANSFORM = v2.Compose(
+    [
+        v2.RandomHorizontalFlip(),
+        v2.RandomResizedCrop(
+            (128, 128), scale=(0.6, 1.0), ratio=(0.8, 1.25), antialias=True
+        ),
+        v2.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.02),
+    ]
+)
 NUM_CLASSES = 3
 BORDER_CLASS = 2
 RESULTS_DIR = Path("results/week10")
@@ -21,9 +50,7 @@ def get_device() -> torch.device:
     return torch.device(
         "cuda"
         if torch.cuda.is_available()
-        else "xpu"
-        if torch.xpu.is_available()
-        else "cpu"
+        else "xpu" if torch.xpu.is_available() else "cpu"
     )
 
 
@@ -134,17 +161,20 @@ def main() -> int:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     images, trimaps = load_oxford_pet_segmentation("train")
-    val_images, val_trimaps = load_oxford_pet_segmentation(
-        "val", num_images=150)
+    val_images, val_trimaps = load_oxford_pet_segmentation("val", num_images=150)
     test_images, test_trimaps = load_oxford_pet_segmentation("val", offset=150)
-    train_dataloader = DataLoader(TensorDataset(
-        images, trimaps), batch_size=16, shuffle=True)
-    val_dataloader = DataLoader(TensorDataset(
-        val_images, val_trimaps), batch_size=32)
-    test_dataloader = DataLoader(TensorDataset(
-        test_images, test_trimaps), batch_size=32)
+    train_dataloader = DataLoader(
+        AugmentedSegmentationDataset(images, trimaps, TRAIN_TRANSFORM),
+        batch_size=16,
+        shuffle=True,
+    )
+    val_dataloader = DataLoader(TensorDataset(val_images, val_trimaps), batch_size=32)
+    test_dataloader = DataLoader(
+        TensorDataset(test_images, test_trimaps), batch_size=32
+    )
     criterion = torch.nn.CrossEntropyLoss(
-        weight=compute_class_weights(trimaps).to(device))
+        weight=compute_class_weights(trimaps).to(device)
+    )
 
     batch_norm = torch.nn.BatchNorm2d
     # models: dict[str, Callable[[], UNet]] = {
@@ -189,20 +219,49 @@ def main() -> int:
     #       encoder=MobileNetV1Encoder(3, 8, norm=batch_norm),
     #   ),
     # }
+    # models: dict[str, Callable[[], UNet]] = {
+    #    "BatchNorm b16": lambda: UNet(3, NUM_CLASSES, norm=batch_norm, transposed_up=True, base_channels=16),
+    #    "GroupNorm (4 groups) b16": lambda: UNet(
+    #        3, NUM_CLASSES, norm=lambda c: torch.nn.GroupNorm(4, c), transposed_up=True, base_channels=16
+    #    ),
+    #    "InstanceNorm b16": lambda: UNet(
+    #        3, NUM_CLASSES, norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True), transposed_up=True, base_channels=16
+    #    ),
+    #    "BatchNorm b32": lambda: UNet(3, NUM_CLASSES, norm=batch_norm, transposed_up=True, base_channels=32),
+    #    "GroupNorm (4 groups) b32": lambda: UNet(
+    #        3, NUM_CLASSES, norm=lambda c: torch.nn.GroupNorm(4, c), transposed_up=True, base_channels=32
+    #    ),
+    #    "InstanceNorm b32": lambda: UNet(
+    #        3, NUM_CLASSES, norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True), transposed_up=True, base_channels=32
+    #    ),
+    # }
+    # models: dict[str, Callable[[], UNet]] = {
+    #    "BatchNorm b64": lambda: UNet(
+    #        3, NUM_CLASSES, norm=batch_norm, transposed_up=True, base_channels=64
+    #    ),
+    #    "GroupNorm (4 groups) b64": lambda: UNet(
+    #        3,
+    #        NUM_CLASSES,
+    #        norm=lambda c: torch.nn.GroupNorm(4, c),
+    #        transposed_up=True,
+    #        base_channels=64,
+    #    ),
+    #    "InstanceNorm b64": lambda: UNet(
+    #        3,
+    #        NUM_CLASSES,
+    #        norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True),
+    #        transposed_up=True,
+    #        base_channels=64,
+    #    ),
+    # }
+
     models: dict[str, Callable[[], UNet]] = {
-        "BatchNorm b16": lambda: UNet(3, NUM_CLASSES, norm=batch_norm, transposed_up=True, base_channels=16),
-        "GroupNorm (4 groups) b16": lambda: UNet(
-            3, NUM_CLASSES, norm=lambda c: torch.nn.GroupNorm(4, c), transposed_up=True, base_channels=16
-        ),
-        "InstanceNorm b16": lambda: UNet(
-            3, NUM_CLASSES, norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True), transposed_up=True, base_channels=16
-        ),
-        "BatchNorm b32": lambda: UNet(3, NUM_CLASSES, norm=batch_norm, transposed_up=True, base_channels=32),
-        "GroupNorm (4 groups) b32": lambda: UNet(
-            3, NUM_CLASSES, norm=lambda c: torch.nn.GroupNorm(4, c), transposed_up=True, base_channels=32
-        ),
         "InstanceNorm b32": lambda: UNet(
-            3, NUM_CLASSES, norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True), transposed_up=True, base_channels=32
+            3,
+            NUM_CLASSES,
+            norm=lambda c: torch.nn.InstanceNorm2d(c, affine=True),
+            transposed_up=True,
+            base_channels=32,
         ),
     }
     results = {}
@@ -217,6 +276,8 @@ def main() -> int:
             train_dataloader,
             val_dataloader,
             criterion,
+            num_epochs=40,
+            early_stopping_patience=6,
         )
         result["seconds"] = time.time() - start
         result["parameters"] = sum(p.numel() for p in model.parameters())
@@ -227,14 +288,35 @@ def main() -> int:
         del model
 
     save_to_csv(
-        [["model", "parameters", "best epoch", "val mIoU", "val border IoU",
-          "test mIoU", "test border IoU", "train losses", "val losses", "val mIoUs"]]
+        [
+            [
+                "model",
+                "parameters",
+                "best epoch",
+                "val mIoU",
+                "val border IoU",
+                "test mIoU",
+                "test border IoU",
+                "train losses",
+                "val losses",
+                "val mIoUs",
+            ]
+        ]
         + [
-            [name, r["parameters"], r["epoch"], r["val_mean_iou"], r["val_border_iou"],
-             r["test_mean_iou"], r["test_border_iou"], r["train_losses"],
-             r["val_losses"], r["val_mean_ious"]]
+            [
+                name,
+                r["parameters"],
+                r["epoch"],
+                r["val_mean_iou"],
+                r["val_border_iou"],
+                r["test_mean_iou"],
+                r["test_border_iou"],
+                r["train_losses"],
+                r["val_losses"],
+                r["val_mean_ious"],
+            ]
             for name, r in results.items()
         ],
-        RESULTS_DIR / "task11_3.csv",
+        RESULTS_DIR / "task11_5.csv",
     )
     return 0
