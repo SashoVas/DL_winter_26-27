@@ -32,3 +32,13 @@ def denormalize_for_display(image: torch.Tensor) -> torch.Tensor:
 
 def convert_to_hwc_numpy(image: torch.Tensor) -> np.ndarray:
     return image.detach().clamp(0, 1).permute(1, 2, 0).cpu().numpy()
+
+
+def resize_to_match(image: torch.Tensor, reference: torch.Tensor) -> torch.Tensor:
+    resized = torch.nn.functional.interpolate(
+        image.unsqueeze(0),
+        size=reference.shape[-2:],
+        mode="bicubic",
+        align_corners=False,
+    )
+    return resized[0].clamp(0, 1)

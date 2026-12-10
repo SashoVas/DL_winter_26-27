@@ -11,3 +11,8 @@ def calculate_content_loss(
 
 def extract_image_features(extractor: VggFeatureExtractor, image: torch.Tensor):
     return extractor(image.unsqueeze(0))
+
+
+def calculate_gram_matrix(activations: torch.Tensor):
+    activations = activations.reshape(activations.shape[0], activations.shape[1], -1)
+    return activations @ activations.transpose(1, 2)
