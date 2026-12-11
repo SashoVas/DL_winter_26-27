@@ -1,12 +1,14 @@
 import torch
+
 from dl_lib.style_transfer.feature_extractor import VggFeatureExtractor
 
 
 def calculate_content_loss(
-    activations: torch.Tensor,
-    target: torch.Tensor,
+    activations: dict[str, torch.Tensor],
+    target: dict[str, torch.Tensor],
+    weights: dict[str, float],
 ) -> float:
-    return torch.nn.functional.mse_loss(activations, target)
+    return torch.stack([weights[layer] * torch.nn.functional.mse_loss(activations[layer], target[layer]) for layer in weights]).sum()
 
 
 def extract_image_features(extractor: VggFeatureExtractor, image: torch.Tensor) -> dict:
@@ -14,7 +16,8 @@ def extract_image_features(extractor: VggFeatureExtractor, image: torch.Tensor) 
 
 
 def calculate_gram_matrix(activations: torch.Tensor) -> torch.Tensor:
-    activations = activations.reshape(activations.shape[0], activations.shape[1], -1)
+    activations = activations.reshape(
+        activations.shape[0], activations.shape[1], -1)
     return (
         activations
         @ activations.transpose(1, 2)
@@ -46,5 +49,6 @@ def calculate_style_loss(
     target_grams: dict[str, torch.Tensor],
     layer_weights: dict[str, float],
 ) -> torch.Tensor:
-    terms = calculate_style_loss_terms(generated_grams, target_grams, layer_weights)
+    terms = calculate_style_loss_terms(
+        generated_grams, target_grams, layer_weights)
     return torch.stack(list(terms.values())).sum()

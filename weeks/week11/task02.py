@@ -1,9 +1,9 @@
 import matplotlib.pyplot as plt
 
+from dl_lib.style_transfer.feature_extractor import VggFeatureExtractor
 from dl_lib.style_transfer.image import (
     load_image,
 )
-from dl_lib.style_transfer.feature_extractor import VggFeatureExtractor
 
 
 def main() -> int:

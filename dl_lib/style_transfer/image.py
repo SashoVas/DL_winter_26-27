@@ -1,7 +1,7 @@
 import numpy as np
 import torch
-from PIL import Image
 import torchvision.transforms
+from PIL import Image
 
 
 def load_image(path: str, max_size: int) -> torch.Tensor:

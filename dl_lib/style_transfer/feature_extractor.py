@@ -1,11 +1,11 @@
 import torch
-from dl_lib.nn.module import Module
 import torchvision
+
+from dl_lib.nn.module import Module
 from dl_lib.style_transfer.image import normalize_for_vgg
 
 
 class VggFeatureExtractor(Module):
-
     @staticmethod
     def _name_layers(backbone: torch.nn.Sequential) -> dict[int, str]:
         names = {}

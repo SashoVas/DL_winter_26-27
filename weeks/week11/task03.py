@@ -10,28 +10,34 @@ from dl_lib.style_transfer.image import convert_to_hwc_numpy, load_image
 from dl_lib.style_transfer.optimize import optimize_image
 
 
+def make_content_loss(extractor, target, weights):
+    def loss(x):
+        return calculate_content_loss(
+            extract_image_features(extractor, x), target, weights
+        )
+
+    return loss
+
+
 def main() -> int:
-    image = load_image("DATA/style_transfer/contents/Tuebingen_Neckarfront.jpg", 128)
+    image = load_image(
+        "DATA/style_transfer/contents/Tuebingen_Neckarfront.jpg", 128)
     noise = torch.rand_like(image)
 
     results = {}
     for layer in ("conv2_1", "conv5_1"):
+        weights = {layer: 1.0}
         extractor = VggFeatureExtractor((layer,))
-        target = extract_image_features(extractor, image)[layer].detach()
+        target = extract_image_features(extractor, image)
         results[layer] = optimize_image(
-            noise,
-            lambda x: calculate_content_loss(
-                extract_image_features(extractor, x)[layer], target
-            ),
-            steps=200,
-            lr=0.05,
+            noise, make_content_loss(extractor, target, weights), steps=200, lr=0.05
         )
 
     print(
         f"200 AdamW steps, starting from random noise, {image.shape[1]}x{image.shape[2]}"
     )
     print()
-    print(f"layer          loss (first)    loss (last)  pixel MSE vs original")
+    print("layer          loss (first)    loss (last)  pixel MSE vs original")
     for layer, (result, losses) in results.items():
         pixel_mse = torch.nn.functional.mse_loss(result, image).item()
         print(f"{layer}: {losses[0]}, {losses[-1]}, {pixel_mse}")
