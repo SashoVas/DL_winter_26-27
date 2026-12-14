@@ -11,11 +11,11 @@ def main() -> int:
     feature_extractor = VggFeatureExtractor(
         ("conv1_1", "conv2_1", "conv3_1", "conv4_2", "conv5_1")
     )
-    backbone_params = sum(p.numel() for p in feature_extractor.backbone.parameters())
+    backbone_params = sum(p.numel() for p in feature_extractor.features.parameters())
 
     print("frozen backbone parameters:", backbone_params)
     print("extractor.parameters():", len(feature_extractor.parameters()))
-    print("backbone.training:", feature_extractor.backbone.training)
+    print("backbone.training:", feature_extractor.features.training)
     print()
     res = feature_extractor(image.unsqueeze(0))
     print("layer      channels    spatial")

@@ -25,10 +25,13 @@ def main() -> int:
     target_grams = build_style_grams(extract_image_features(extractor, style), layers)
 
     def style_loss(image: torch.Tensor) -> torch.Tensor:
-        grams = build_style_grams(extract_image_features(extractor, image), layers)
-        return calculate_style_loss(grams, target_grams, STYLE_LAYER_WEIGHTS)
+        return calculate_style_loss(
+            extract_image_features(extractor, image), target_grams, STYLE_LAYER_WEIGHTS
+        )
 
-    result, losses = optimize_image(noise, style_loss, steps=300, lr=0.5)
+    result, losses = optimize_image(
+        noise, style_loss, num_steps=300, optimizer_kwargs={"lr": 0.5}
+    )
     print(f"style_loss: {losses[0]} -> {losses[-1]}")
 
     panels = [

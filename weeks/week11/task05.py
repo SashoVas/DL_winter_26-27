@@ -20,16 +20,19 @@ def main() -> int:
 
     layers = list(STYLE_LAYER_WEIGHTS)
     extractor = VggFeatureExtractor(tuple(layers))
-    content_grams = calculate_style_grams(
-        extract_image_features(extractor, content), layers
-    )
-    style_grams = calculate_style_grams(
-        extract_image_features(extractor, style), layers
-    )
+    content_activations = extract_image_features(extractor, content)
+    style_activations = extract_image_features(extractor, style)
+    style_grams = calculate_style_grams(style_activations, layers)
 
-    self_loss = calculate_style_loss(style_grams, style_grams, STYLE_LAYER_WEIGHTS)
-    cross_loss = calculate_style_loss(content_grams, style_grams, STYLE_LAYER_WEIGHTS)
-    terms = calculate_style_loss_terms(content_grams, style_grams, STYLE_LAYER_WEIGHTS)
+    self_loss = calculate_style_loss(
+        style_activations, style_grams, STYLE_LAYER_WEIGHTS
+    )
+    cross_loss = calculate_style_loss(
+        content_activations, style_grams, STYLE_LAYER_WEIGHTS
+    )
+    terms = calculate_style_loss_terms(
+        content_activations, style_grams, STYLE_LAYER_WEIGHTS
+    )
 
     print(f"style layers and weights: {STYLE_LAYER_WEIGHTS}")
     print()

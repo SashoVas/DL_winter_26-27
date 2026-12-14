@@ -20,8 +20,7 @@ def make_content_loss(extractor, target, weights):
 
 
 def main() -> int:
-    image = load_image(
-        "DATA/style_transfer/contents/Tuebingen_Neckarfront.jpg", 128)
+    image = load_image("DATA/style_transfer/contents/Tuebingen_Neckarfront.jpg", 128)
     noise = torch.rand_like(image)
 
     results = {}
@@ -30,7 +29,10 @@ def main() -> int:
         extractor = VggFeatureExtractor((layer,))
         target = extract_image_features(extractor, image)
         results[layer] = optimize_image(
-            noise, make_content_loss(extractor, target, weights), steps=200, lr=0.05
+            noise,
+            make_content_loss(extractor, target, weights),
+            num_steps=200,
+            optimizer_kwargs={"lr": 0.05},
         )
 
     print(
