@@ -240,65 +240,126 @@ class TestMeanIou(unittest.TestCase):
 
 
 # class TestPanopticQuality(unittest.TestCase):
-#    def test_when_predictions_match_exactly_then_pq_sq_rq_are_all_1(self):
-#        # Arrange
-#        class_a_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        class_a_mask[0:2, 0:2] = True
-#        class_b_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        class_b_mask[2:4, 2:4] = True
-#        gt_segments = [
-#            {"class": 0, "mask": class_a_mask},
-#            {"class": 1, "mask": class_b_mask},
-#        ]
-#        pred_segments = [
-#            {"class": 0, "mask": class_a_mask},
-#            {"class": 1, "mask": class_b_mask},
-#        ]
-#        # Act
-#        actual = functional.panoptic_quality(gt_segments, pred_segments)
-#        # Assert
-#        self.assertAlmostEqual(actual["pq"], 1.0)
-#        self.assertAlmostEqual(actual["sq"], 1.0)
-#        self.assertAlmostEqual(actual["rq"], 1.0)
+#     def test_when_predictions_match_exactly_then_pq_sq_rq_are_all_1(self):
+#         # Arrange
+#         class_a_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         class_a_mask[0:2, 0:2] = True
+#         class_b_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         class_b_mask[2:4, 2:4] = True
+#         gt_segments = [
+#             {"class": 0, "mask": class_a_mask},
+#             {"class": 1, "mask": class_b_mask},
+#         ]
+#         pred_segments = [
+#             {"class": 0, "mask": class_a_mask},
+#             {"class": 1, "mask": class_b_mask},
+#         ]
+
+#         # Act
+#         actual = functional.panoptic_quality(gt_segments, pred_segments)
+
+#         # Assert
+#         self.assertAlmostEqual(actual["pq"], 1.0)
+#         self.assertAlmostEqual(actual["sq"], 1.0)
+#         self.assertAlmostEqual(actual["rq"], 1.0)
+
+#     def test_when_one_class_has_no_matching_prediction_then_pq_averages_per_class_not_pooled(
+#         self,
+#     ):
+#         # Arrange
+#         class_a_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         class_a_mask[0:2, 0:2] = True
+#         class_b_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         class_b_mask[2:4, 2:4] = True
+#         gt_segments = [
+#             {"class": 0, "mask": class_a_mask},
+#             {"class": 1, "mask": class_b_mask},
+#         ]
+#         pred_segments = [{"class": 0, "mask": class_a_mask}]
+
+#         # Act
+#         actual = functional.panoptic_quality(gt_segments, pred_segments)
+
+#         # Assert
+#         self.assertAlmostEqual(actual["pq"], 0.5)
+#         self.assertEqual(actual["per_class"][0]["pq"], 1.0)
+#         self.assertEqual(actual["per_class"][1]["pq"], 0.0)
+
+#     def test_when_matched_segment_partially_overlaps_then_sq_equals_its_iou(self):
+#         # Arrange
+#         gt_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         gt_mask[0, 0] = True
+#         gt_mask[0, 1] = True
+#         gt_mask[1, 0] = True
+#         gt_mask[1, 1] = True
+#         pred_mask = torch.zeros(4, 4, dtype=torch.bool)
+#         pred_mask[0, 0] = True
+#         pred_mask[0, 1] = True
+#         pred_mask[1, 0] = True
+#         pred_mask[1, 2] = True
+#         gt_segments = [{"class": 0, "mask": gt_mask}]
+#         pred_segments = [{"class": 0, "mask": pred_mask}]
+
+#         # Act
+#         actual = functional.panoptic_quality(gt_segments, pred_segments)
+
+#         # Assert
+#         self.assertAlmostEqual(actual["sq"], 0.6)
+#         self.assertAlmostEqual(actual["rq"], 1.0)
+#         self.assertAlmostEqual(actual["pq"], 0.6)
 #
-#    def test_when_one_class_has_no_matching_prediction_then_pq_averages_per_class_not_pooled(
-#        self,
-#    ):
-#        # Arrange
-#        class_a_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        class_a_mask[0:2, 0:2] = True
-#        class_b_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        class_b_mask[2:4, 2:4] = True
-#        gt_segments = [
-#            {"class": 0, "mask": class_a_mask},
-#            {"class": 1, "mask": class_b_mask},
-#        ]
-#        pred_segments = [{"class": 0, "mask": class_a_mask}]
-#        # Act
-#        actual = functional.panoptic_quality(gt_segments, pred_segments)
-#        # Assert
-#        self.assertAlmostEqual(actual["pq"], 0.5)
-#        self.assertEqual(actual["per_class"][0]["pq"], 1.0)
-#        self.assertEqual(actual["per_class"][1]["pq"], 0.0)
 #
-#    def test_when_matched_segment_partially_overlaps_then_sq_equals_its_iou(self):
-#        # Arrange
-#        gt_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        gt_mask[0, 0] = True
-#        gt_mask[0, 1] = True
-#        gt_mask[1, 0] = True
-#        gt_mask[1, 1] = True
-#        pred_mask = torch.zeros(4, 4, dtype=torch.bool)
-#        pred_mask[0, 0] = True
-#        pred_mask[0, 1] = True
-#        pred_mask[1, 0] = True
-#        pred_mask[1, 2] = True
-#        gt_segments = [{"class": 0, "mask": gt_mask}]
-#        pred_segments = [{"class": 0, "mask": pred_mask}]
-#        # Act
-#        actual = functional.panoptic_quality(gt_segments, pred_segments)
-#        # Assert
-#        self.assertAlmostEqual(actual["sq"], 0.6)
-#        self.assertAlmostEqual(actual["rq"], 1.0)
-#        self.assertAlmostEqual(actual["pq"], 0.6)
+# class TestCalculateMacroF1(unittest.TestCase):
+#     def test_when_predictions_match_labels_then_returns_one(self) -> None:
+#         # Given
+#         y_true = torch.tensor([0, 1, 2, 1])
+#         expected_f1 = 1.0
+#
+#         # When
+#         actual_f1 = functional.calculate_macro_f1(y_true, y_true, num_classes=3)
+#
+#         # Then
+#         self.assertEqual(actual_f1, expected_f1)
+#
+#     def test_when_one_class_is_always_predicted_on_balanced_labels_then_returns_one_third(
+#         self,
+#     ) -> None:
+#         # Given
+#         y_true = torch.tensor([0, 1] * 5)
+#         y_pred = torch.ones(10, dtype=torch.long)
+#         expected_f1 = 1 / 3
+#
+#         # When
+#         actual_f1 = functional.calculate_macro_f1(y_true, y_pred, num_classes=2)
+#
+#         # Then
+#         self.assertAlmostEqual(actual_f1, expected_f1)
+#
+#     def test_when_a_class_is_in_neither_labels_nor_predictions_then_it_scores_zero(
+#         self,
+#     ) -> None:
+#         # Given
+#         y_true = torch.zeros(10, dtype=torch.long)
+#         expected_f1 = 0.5
+#
+#         # When
+#         actual_f1 = functional.calculate_macro_f1(y_true, y_true, num_classes=2)
+#
+#         # Then
+#         self.assertAlmostEqual(actual_f1, expected_f1)
+#
+#     def test_when_classes_have_different_errors_then_returns_the_mean_of_the_hand_computed_class_scores(
+#         self,
+#     ) -> None:
+#         # Given: class 0 has TP=1, FP=1, FN=1 (F1 = 2/4); class 1 has TP=2, FP=1, FN=0
+#         # (F1 = 4/5); class 2 has TP=1, FP=0, FN=1 (F1 = 2/3)
+#         y_true = torch.tensor([0, 0, 1, 1, 2, 2])
+#         y_pred = torch.tensor([0, 1, 1, 1, 2, 0])
+#         expected_f1 = (2 / 4 + 4 / 5 + 2 / 3) / 3
+#
+#         # When
+#         actual_f1 = functional.calculate_macro_f1(y_true, y_pred, num_classes=3)
+#
+#         # Then
+#         self.assertAlmostEqual(actual_f1, expected_f1)
 #
