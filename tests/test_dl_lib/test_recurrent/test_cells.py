@@ -6,14 +6,14 @@ import torch
 
 from dl_lib.recurrent.cells import (
     ElmanCell,
-    # GruCell,
+    GruCell,
     # LstmCell,
     RecurrentCell,
     draw_uniform_weights,
 )
 
 INPUT, HIDDEN, BATCH, STEPS = 3, 5, 4, 6
-GATES = {ElmanCell: 1}  # , LstmCell: 4, GruCell: 3}
+GATES = {ElmanCell: 1, GruCell: 3}  # , LstmCell: 4, }
 LARGE_INPUT_SCALE = 100
 SATURATING_BIAS = 50.0
 SATURATION_TOLERANCE = 1e-4
@@ -242,18 +242,18 @@ class TestRecurrentCellInit(unittest.TestCase):
     #        self.assertEqual(actual_shapes, expected_shapes)
     #
 
-    #     def test_when_a_gru_cell_is_constructed_then_each_weight_has_gate_stacked_shape(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         expected_shapes = _build_expected_weight_shapes(GATES[GruCell])
-    #
-    #         # When
-    #         actual_shapes = _collect_weight_shapes(GruCell)
-    #
-    #         # Then
-    #         self.assertEqual(actual_shapes, expected_shapes)
-    #
+    def test_when_a_gru_cell_is_constructed_then_each_weight_has_gate_stacked_shape(
+        self,
+    ) -> None:
+        # Given
+        expected_shapes = _build_expected_weight_shapes(GATES[GruCell])
+
+        # When
+        actual_shapes = _collect_weight_shapes(GruCell)
+
+        # Then
+        self.assertEqual(actual_shapes, expected_shapes)
+
     def test_when_an_elman_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
         self,
     ) -> None:
@@ -280,19 +280,19 @@ class TestRecurrentCellInit(unittest.TestCase):
     #         # Then
     #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
     #
-    #     def test_when_a_gru_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = GruCell(INPUT, HIDDEN, seed=0)
-    #         expected_are_trainable_leaves = True
-    #
-    #         # When
-    #         actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
-    #
-    #         # Then
-    #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
-    #
+    def test_when_a_gru_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        expected_are_trainable_leaves = True
+
+        # When
+        actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
+
     def test_when_the_seed_is_the_same_then_weights_are_equal(self) -> None:
         # Given
         expected_weight = ElmanCell(INPUT, HIDDEN, seed=1).weight_hh
@@ -388,38 +388,37 @@ class TestRecurrentCellCollectParameters(unittest.TestCase):
         # Then
         self.assertEqual(actual_identities, expected_identities)
 
+    #     def test_when_called_on_an_lstm_cell_then_weights_come_in_the_documented_order(
+    #         self,
+    #     ) -> None:
+    #         # Given
+    #         cell = LstmCell(INPUT, HIDDEN, seed=0)
+    #         expected_identities = _list_identities(
+    #             [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
+    #         )
+    #
+    #         # When
+    #         actual_identities = _list_identities(cell.collect_parameters())
+    #
+    #         # Then
+    #         self.assertEqual(actual_identities, expected_identities)
+    #
+    def test_when_called_on_a_gru_cell_then_weights_come_in_the_documented_order(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        expected_identities = _list_identities(
+            [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
+        )
 
-#     def test_when_called_on_an_lstm_cell_then_weights_come_in_the_documented_order(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         expected_identities = _list_identities(
-#             [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
-#         )
-#
-#         # When
-#         actual_identities = _list_identities(cell.collect_parameters())
-#
-#         # Then
-#         self.assertEqual(actual_identities, expected_identities)
-#
-#     def test_when_called_on_a_gru_cell_then_weights_come_in_the_documented_order(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         expected_identities = _list_identities(
-#             [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
-#         )
-#
-#         # When
-#         actual_identities = _list_identities(cell.collect_parameters())
-#
-#         # Then
-#         self.assertEqual(actual_identities, expected_identities)
-#
-#
+        # When
+        actual_identities = _list_identities(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_identities, expected_identities)
+
+
 class TestRecurrentCellTo(unittest.TestCase):
     def test_when_moved_then_it_returns_the_same_cell(self) -> None:
         # Given
@@ -460,20 +459,20 @@ class TestRecurrentCellTo(unittest.TestCase):
     #         # Then
     #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
     #
-    #     def test_when_a_gru_cell_is_moved_then_every_weight_is_a_trainable_leaf(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = GruCell(INPUT, HIDDEN, seed=0)
-    #         expected_are_trainable_leaves = True
-    #
-    #         # When
-    #         cell.to(torch.device("cpu"))
-    #         actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
-    #
-    #         # Then
-    #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
-    #
+    def test_when_a_gru_cell_is_moved_then_every_weight_is_a_trainable_leaf(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        expected_are_trainable_leaves = True
+
+        # When
+        cell.to(torch.device("cpu"))
+        actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
+
     def test_when_moved_then_the_weight_values_are_unchanged(self) -> None:
         # Given
         cell = ElmanCell(INPUT, HIDDEN, seed=0)
@@ -516,20 +515,20 @@ class TestRecurrentCellCall(unittest.TestCase):
     #         # Then
     #         self.assertTrue(_are_states_equal(actual_state, expected_state))
     #
-    #     def test_when_a_gru_cell_is_called_then_it_returns_what_forward_returns(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = GruCell(INPUT, HIDDEN, seed=0)
-    #         step_input = _make_inputs()[:, 0]
-    #         expected_state = cell.forward(step_input)
-    #
-    #         # When
-    #         actual_state = cell(step_input)
-    #
-    #         # Then
-    #         self.assertTrue(_are_states_equal(actual_state, expected_state))
-    #
+    def test_when_a_gru_cell_is_called_then_it_returns_what_forward_returns(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        expected_state = cell.forward(step_input)
+
+        # When
+        actual_state = cell(step_input)
+
+        # Then
+        self.assertTrue(_are_states_equal(actual_state, expected_state))
+
     def test_when_a_state_is_given_then_it_is_passed_on_to_forward(self) -> None:
         # Given
         cell = ElmanCell(INPUT, HIDDEN, seed=0)
@@ -544,53 +543,53 @@ class TestRecurrentCellCall(unittest.TestCase):
         self.assertTrue(_are_states_equal(actual_state, expected_state))
 
 
-# class TestRecurrentCellProject(unittest.TestCase):
-#     def test_when_called_then_the_input_projection_is_the_gate_stacked_affine_map(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         expected_projection = step_input @ cell.weight_ih.T + cell.bias_ih
-#
-#         # When
-#         actual_projection, _ = cell._project(step_input, hidden)
-#
-#         # Then
-#         self.assertTrue(torch.allclose(actual_projection, expected_projection))
-#
-#     def test_when_called_then_the_hidden_projection_is_the_gate_stacked_affine_map(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         expected_projection = hidden @ cell.weight_hh.T + cell.bias_hh
-#
-#         # When
-#         _, actual_projection = cell._project(step_input, hidden)
-#
-#         # Then
-#         self.assertTrue(torch.allclose(actual_projection, expected_projection))
-#
-#     def test_when_called_then_the_input_projection_has_one_column_per_stacked_gate(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         expected_shape = (BATCH, GATES[GruCell] * HIDDEN)
-#
-#         # When
-#         actual_projection, _ = cell._project(step_input, hidden)
-#
-#         # Then
-#         self.assertEqual(tuple(actual_projection.shape), expected_shape)
-#
-#
+class TestRecurrentCellProject(unittest.TestCase):
+    def test_when_called_then_the_input_projection_is_the_gate_stacked_affine_map(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        expected_projection = step_input @ cell.weight_ih.T + cell.bias_ih
+
+        # When
+        actual_projection, _ = cell._project(step_input, hidden)
+
+        # Then
+        self.assertTrue(torch.allclose(actual_projection, expected_projection))
+
+    def test_when_called_then_the_hidden_projection_is_the_gate_stacked_affine_map(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        expected_projection = hidden @ cell.weight_hh.T + cell.bias_hh
+
+        # When
+        _, actual_projection = cell._project(step_input, hidden)
+
+        # Then
+        self.assertTrue(torch.allclose(actual_projection, expected_projection))
+
+    def test_when_called_then_the_input_projection_has_one_column_per_stacked_gate(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        expected_shape = (BATCH, GATES[GruCell] * HIDDEN)
+
+        # When
+        actual_projection, _ = cell._project(step_input, hidden)
+
+        # Then
+        self.assertEqual(tuple(actual_projection.shape), expected_shape)
+
+
 class TestRecurrentCellZeros(unittest.TestCase):
     def test_when_called_then_the_shape_is_batch_by_hidden(self) -> None:
         # Given
@@ -736,122 +735,122 @@ class TestElmanCellForward(unittest.TestCase):
         self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
 
 
-# class TestGruCellForward(unittest.TestCase):
-#     def test_when_stepped_over_large_inputs_then_the_hidden_vectors_stay_finite(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         expected_is_finite = True
-#
-#         # When
-#         hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
-#         actual_is_finite = bool(torch.isfinite(hidden_vectors).all())
-#
-#         # Then
-#         self.assertEqual(actual_is_finite, expected_is_finite)
-#
-#     def test_when_stepped_over_large_inputs_then_the_hidden_state_stays_within_minus_one_and_one(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         expected_is_bounded = True
-#
-#         # When
-#         hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
-#         actual_is_bounded = bool(((hidden_vectors >= -1) & (hidden_vectors <= 1)).all())
-#
-#         # Then
-#         self.assertEqual(actual_is_bounded, expected_is_bounded)
-#
-#     def test_when_the_reset_gate_is_closed_then_the_candidate_ignores_the_hidden_vector(
-#         self,
-#     ) -> None:
-#         # Given
-#         # a huge negative reset bias forces r ~ 0, and a huge negative update bias forces z ~ 0
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         with torch.no_grad():
-#             cell.bias_ih[:HIDDEN] = -SATURATING_BIAS
-#             cell.bias_ih[HIDDEN : 2 * HIDDEN] = -SATURATING_BIAS
-#         step_input = torch.randn(BATCH, INPUT)
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         x_candidate = (
-#             step_input @ cell.weight_ih[2 * HIDDEN :].T + cell.bias_ih[2 * HIDDEN :]
-#         )
-#         expected_state = torch.tanh(x_candidate)
-#
-#         # When
-#         actual_state = cell(step_input, hidden)
-#
-#         # Then
-#         self.assertTrue(
-#             torch.allclose(actual_state, expected_state, atol=SATURATION_TOLERANCE)
-#         )
-#
-#     def test_when_the_update_gate_is_open_then_the_hidden_vector_is_kept(self) -> None:
-#         # Given
-#         # a huge positive update bias forces z ~ 1, so h' ~ h
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         with torch.no_grad():
-#             cell.bias_ih[HIDDEN : 2 * HIDDEN] = SATURATING_BIAS
-#         step_input = torch.randn(BATCH, INPUT)
-#         expected_state = torch.randn(BATCH, HIDDEN)
-#
-#         # When
-#         actual_state = cell(step_input, expected_state)
-#
-#         # Then
-#         self.assertTrue(
-#             torch.allclose(actual_state, expected_state, atol=SATURATION_TOLERANCE)
-#         )
-#
-#     def test_when_no_state_is_given_then_it_equals_a_step_from_the_zero_state(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         expected_state = cell(step_input, cell.create_initial_state(step_input))
-#
-#         # When
-#         actual_state = cell(step_input)
-#
-#         # Then
-#         self.assertTrue(torch.equal(actual_state, expected_state))
-#
-#     def test_when_stepped_then_it_matches_torch_nn_gru_cell_over_all_steps(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#         reference = _copy_weights_into_reference(cell, torch.nn.GRUCell)
-#         inputs = _make_inputs()
-#         expected_states = _run_reference(reference, inputs, is_lstm=False)
-#
-#         # When
-#         actual_states = _run_cell(cell, inputs)
-#
-#         # Then
-#         self.assertTrue(
-#             torch.allclose(actual_states, expected_states, atol=REFERENCE_TOLERANCE)
-#         )
-#
-#     def test_when_backpropagated_then_every_weight_gradient_matches_torch_nn(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = GruCell(INPUT, HIDDEN, seed=0)
-#
-#         # When
-#         actual_gradients, expected_gradients = _backpropagate_cell_and_reference(
-#             cell, torch.nn.GRUCell, is_lstm=False
-#         )
-#
-#         # Then
-#         self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
-#
-#
+class TestGruCellForward(unittest.TestCase):
+    def test_when_stepped_over_large_inputs_then_the_hidden_vectors_stay_finite(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        expected_is_finite = True
+
+        # When
+        hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
+        actual_is_finite = bool(torch.isfinite(hidden_vectors).all())
+
+        # Then
+        self.assertEqual(actual_is_finite, expected_is_finite)
+
+    def test_when_stepped_over_large_inputs_then_the_hidden_state_stays_within_minus_one_and_one(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        expected_is_bounded = True
+
+        # When
+        hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
+        actual_is_bounded = bool(((hidden_vectors >= -1) & (hidden_vectors <= 1)).all())
+
+        # Then
+        self.assertEqual(actual_is_bounded, expected_is_bounded)
+
+    def test_when_the_reset_gate_is_closed_then_the_candidate_ignores_the_hidden_vector(
+        self,
+    ) -> None:
+        # Given
+        # a huge negative reset bias forces r ~ 0, and a huge negative update bias forces z ~ 0
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        with torch.no_grad():
+            cell.bias_ih[:HIDDEN] = -SATURATING_BIAS
+            cell.bias_ih[HIDDEN : 2 * HIDDEN] = -SATURATING_BIAS
+        step_input = torch.randn(BATCH, INPUT)
+        hidden = torch.randn(BATCH, HIDDEN)
+        x_candidate = (
+            step_input @ cell.weight_ih[2 * HIDDEN :].T + cell.bias_ih[2 * HIDDEN :]
+        )
+        expected_state = torch.tanh(x_candidate)
+
+        # When
+        actual_state = cell(step_input, hidden)
+
+        # Then
+        self.assertTrue(
+            torch.allclose(actual_state, expected_state, atol=SATURATION_TOLERANCE)
+        )
+
+    def test_when_the_update_gate_is_open_then_the_hidden_vector_is_kept(self) -> None:
+        # Given
+        # a huge positive update bias forces z ~ 1, so h' ~ h
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        with torch.no_grad():
+            cell.bias_ih[HIDDEN : 2 * HIDDEN] = SATURATING_BIAS
+        step_input = torch.randn(BATCH, INPUT)
+        expected_state = torch.randn(BATCH, HIDDEN)
+
+        # When
+        actual_state = cell(step_input, expected_state)
+
+        # Then
+        self.assertTrue(
+            torch.allclose(actual_state, expected_state, atol=SATURATION_TOLERANCE)
+        )
+
+    def test_when_no_state_is_given_then_it_equals_a_step_from_the_zero_state(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        expected_state = cell(step_input, cell.create_initial_state(step_input))
+
+        # When
+        actual_state = cell(step_input)
+
+        # Then
+        self.assertTrue(torch.equal(actual_state, expected_state))
+
+    def test_when_stepped_then_it_matches_torch_nn_gru_cell_over_all_steps(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+        reference = _copy_weights_into_reference(cell, torch.nn.GRUCell)
+        inputs = _make_inputs()
+        expected_states = _run_reference(reference, inputs, is_lstm=False)
+
+        # When
+        actual_states = _run_cell(cell, inputs)
+
+        # Then
+        self.assertTrue(
+            torch.allclose(actual_states, expected_states, atol=REFERENCE_TOLERANCE)
+        )
+
+    def test_when_backpropagated_then_every_weight_gradient_matches_torch_nn(
+        self,
+    ) -> None:
+        # Given
+        cell = GruCell(INPUT, HIDDEN, seed=0)
+
+        # When
+        actual_gradients, expected_gradients = _backpropagate_cell_and_reference(
+            cell, torch.nn.GRUCell, is_lstm=False
+        )
+
+        # Then
+        self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
+
+
 # class TestLstmCellInit(unittest.TestCase):
 #     def test_when_a_forget_bias_is_given_then_only_the_forget_gate_bias_is_set(
 #         self,

@@ -104,3 +104,22 @@ class ElmanCell(HiddenStateCell):
 
         input, hidden = self._project(x, state)
         return torch.tanh(input + hidden)
+
+
+class GruCell(HiddenStateCell):
+    n_gates = 3
+
+    def forward(
+        self, x: torch.Tensor, state: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        if state is None:
+            state = self.create_initial_state(x)
+
+        projected_input, projected_hidden = self._project(x, state)
+        input_reset, input_update, input_new = projected_input.chunk(3, dim=-1)
+        hidden_reset, hidden_update, hidden_new = projected_hidden.chunk(3, dim=-1)
+
+        reset = torch.sigmoid(input_reset + hidden_reset)
+        update = torch.sigmoid(input_update + hidden_update)
+        candidate = torch.tanh(input_new + reset * hidden_new)
+        return (1 - update) * candidate + update * state

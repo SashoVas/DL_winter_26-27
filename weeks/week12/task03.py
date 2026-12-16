@@ -45,8 +45,8 @@ def main() -> int:
         marker="o",
         label="validation windows",
     )
-    ax.set_xlabel("optimizer step")
-    ax.set_ylabel("mean cross-entropy")
+    ax.set_xlabel("step")
+    ax.set_ylabel("loss")
     ax.set_ylim(0, 2)
     ax.legend()
 
