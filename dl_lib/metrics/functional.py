@@ -70,3 +70,20 @@ def mean_iou(target: torch.Tensor, prediction: torch.Tensor, num_classes: int) -
         if num_classes > 0
         else math.nan
     )
+
+
+def calculate_macro_f1(
+    labels: torch.Tensor, predictions: torch.Tensor, num_classes: int
+) -> float:
+    scores = []
+    for c in range(num_classes):
+        true_positives = ((predictions == c) & (labels == c)).sum().item()
+        predicted = (predictions == c).sum().item()
+        actual = (labels == c).sum().item()
+        if true_positives == 0:
+            scores.append(0.0)
+        else:
+            precision = true_positives / predicted
+            recall = true_positives / actual
+            scores.append(2 * precision * recall / (precision + recall))
+    return sum(scores) / num_classes

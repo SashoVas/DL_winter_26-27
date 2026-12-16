@@ -69,7 +69,7 @@ class Adam(Optimizer):
     def __init__(
         self,
         params: list[torch.Tensor],
-        lr: float,
+        lr: float = 0.001,
         beta1: float = 0.9,
         beta2: float = 0.999,
         eps: float = 1e-8,
