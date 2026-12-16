@@ -1,9 +1,10 @@
-from dl_lib.recurrent.data import (
-    make_har_splits,
-    calculate_majority_class_macro_f1,
-    N_CLASSES,
-)
 import torch
+
+from dl_lib.recurrent.data import (
+    N_CLASSES,
+    calculate_majority_class_macro_f1,
+    make_har_splits,
+)
 
 
 def main() -> int:
@@ -16,8 +17,9 @@ def main() -> int:
 
     print("majority-class baseline:")
     print(
-        f"  validation macro F1: {calculate_majority_class_macro_f1(splits['train'][1],splits['validation'][1])*100}%"
+        f"  validation macro F1: {calculate_majority_class_macro_f1(splits['train'][1], splits['validation'][1]) * 100}%"
     )
     print(
-        f"        test macro F1: {calculate_majority_class_macro_f1(splits['train'][1],splits['test'][1])*100}%"
+        f"        test macro F1: {calculate_majority_class_macro_f1(splits['train'][1], splits['test'][1]) * 100}%"
     )
+    return 0

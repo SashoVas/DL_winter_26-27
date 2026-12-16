@@ -1,0 +1,106 @@
+from abc import abstractmethod
+from typing import Any
+
+import torch
+
+from dl_lib.nn.module import Module
+
+WEIGHT_NAMES = ("weight_ih", "weight_hh", "bias_ih", "bias_hh")
+
+
+def draw_uniform_weights(
+    shape: tuple[int, ...], hidden_size: int, generator: torch.Generator
+) -> torch.Tensor:
+    return (
+        torch.rand(
+            shape,
+            generator=generator,
+        )
+        * 2
+        - 1
+    ) / hidden_size**0.5
+
+
+class RecurrentCell(Module):
+    n_gates = 1
+
+    def __init__(self, input_size: int, hidden_size: int, seed: int):
+        super().__init__()
+        generator = torch.Generator().manual_seed(seed)
+        self.hidden_size = hidden_size
+        self.weight_ih = draw_uniform_weights(
+            (self.n_gates * hidden_size, input_size), hidden_size, generator=generator
+        ).requires_grad_()
+        self.weight_hh = draw_uniform_weights(
+            (self.n_gates * hidden_size, hidden_size), hidden_size, generator=generator
+        ).requires_grad_()
+        self.bias_ih = draw_uniform_weights(
+            (self.n_gates * hidden_size,), hidden_size, generator=generator
+        ).requires_grad_()
+        self.bias_hh = draw_uniform_weights(
+            (self.n_gates * hidden_size,), hidden_size, generator=generator
+        ).requires_grad_()
+
+    def collect_parameters(self) -> list:
+        return [self.weight_ih, self.weight_hh, self.bias_ih, self.bias_hh]
+
+    def _make_trainable(self) -> None:
+        self.weight_ih = self.weight_ih.detach().clone().requires_grad_()
+        self.weight_hh = self.weight_hh.detach().clone().requires_grad_()
+        self.bias_ih = self.bias_ih.detach().clone().requires_grad_()
+        self.bias_hh = self.bias_hh.detach().clone().requires_grad_()
+
+    def to(self, device) -> "RecurrentCell":
+        self.weight_ih = self.weight_ih.to(device)
+        self.weight_hh = self.weight_hh.to(device)
+        self.bias_ih = self.bias_ih.to(device)
+        self.bias_hh = self.bias_hh.to(device)
+        self._make_trainable()
+        return self
+
+    def __call__(self, step_input: torch.Tensor, state: Any = None) -> Any:
+        return self.forward(step_input, state)
+
+    def _project(
+        self, x: torch.Tensor, hidden: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        return (
+            x @ self.weight_ih.T + self.bias_ih,
+            hidden @ self.weight_hh.T + self.bias_hh,
+        )
+
+    def _zeros(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.zeros(
+            (x.shape[0], self.hidden_size), dtype=x.dtype, device=x.device
+        )
+
+    @abstractmethod
+    def create_initial_state(self, x: torch.Tensor) -> Any:
+        pass
+
+    @abstractmethod
+    def extract_hidden(self, state: Any) -> torch.Tensor:
+        pass
+
+    @abstractmethod
+    def forward(self, x: torch.Tensor, state: Any = None) -> Any:
+        pass
+
+
+class HiddenStateCell(RecurrentCell):
+    def create_initial_state(self, x: torch.Tensor) -> torch.Tensor:
+        return self._zeros(x)
+
+    def extract_hidden(self, state: torch.Tensor) -> torch.Tensor:
+        return state
+
+
+class ElmanCell(HiddenStateCell):
+    def forward(
+        self, x: torch.Tensor, state: torch.Tensor | None = None
+    ) -> torch.Tensor:
+        if state is None:
+            state = self.create_initial_state(x)
+
+        input, hidden = self._project(x, state)
+        return torch.tanh(input + hidden)
