@@ -4,7 +4,7 @@ import unittest
 import torch
 
 from dl_lib.optim.optimizers import Adam
-from dl_lib.recurrent.cells import ElmanCell, RecurrentCell  # , GruCell, LstmCell
+from dl_lib.recurrent.cells import ElmanCell, RecurrentCell, GruCell, LstmCell
 from dl_lib.recurrent.classifier import SequenceClassifier
 from dl_lib.recurrent.functional import unroll
 
@@ -74,20 +74,20 @@ def _are_all_finite(gradients: list[torch.Tensor | None]) -> bool:
     )
 
 
-# def _make_stacked_model(
-#    cell_class: type[RecurrentCell] = GruCell,
-# ) -> SequenceClassifier:
-#    """Build a small seeded two-layer classifier with two classes.
-#
-#    :param type[RecurrentCell] cell_class: The cell class of both layers.
-#    :return SequenceClassifier: The model under test; the layers have hidden sizes 5 and 3.
-#    """
-#    return SequenceClassifier(
-#        cell_class(2, HIDDEN, seed=0),
-#        CLASSES,
-#        seed=0,
-#        upper_cells=[cell_class(HIDDEN, 3, seed=1)],
-#    )
+def _make_stacked_model(
+    cell_class: type[RecurrentCell] = GruCell,
+) -> SequenceClassifier:
+    """Build a small seeded two-layer classifier with two classes.
+
+    :param type[RecurrentCell] cell_class: The cell class of both layers.
+    :return SequenceClassifier: The model under test; the layers have hidden sizes 5 and 3.
+    """
+    return SequenceClassifier(
+        cell_class(2, HIDDEN, seed=0),
+        CLASSES,
+        seed=0,
+        upper_cells=[cell_class(HIDDEN, 3, seed=1)],
+    )
 
 
 class TestSequenceClassifierInit(unittest.TestCase):
@@ -165,30 +165,29 @@ class TestSequenceClassifierInit(unittest.TestCase):
         # Then
         self.assertTrue(torch.equal(actual_weight, expected_weight))
 
+    def test_when_stacked_then_the_head_weight_maps_the_top_layer_to_classes(
+        self,
+    ) -> None:
+        # Given
+        expected_shape = (CLASSES, 3)
 
-#    def test_when_stacked_then_the_head_weight_maps_the_top_layer_to_classes(
-#        self,
-#    ) -> None:
-#        # Given
-#        expected_shape = (CLASSES, 3)
-#
-#        # When
-#        actual_shape = tuple(_make_stacked_model().weight.shape)
-#
-#        # Then
-#        self.assertEqual(actual_shape, expected_shape)
-#
-#    def test_when_constructed_then_every_weight_is_on_the_cpu(self) -> None:
-#        # Given
-#        expected_device_types = {"cpu"}
-#
-#        # When
-#        actual_device_types = {
-#            weight.device.type for weight in _make_stacked_model().collect_parameters()
-#        }
-#
-#        # Then
-#        self.assertEqual(actual_device_types, expected_device_types)
+        # When
+        actual_shape = tuple(_make_stacked_model().weight.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
+
+    def test_when_constructed_then_every_weight_is_on_the_cpu(self) -> None:
+        # Given
+        expected_device_types = {"cpu"}
+
+        # When
+        actual_device_types = {
+            weight.device.type for weight in _make_stacked_model().collect_parameters()
+        }
+
+        # Then
+        self.assertEqual(actual_device_types, expected_device_types)
 
 
 class TestSequenceClassifierLogitsFrom(unittest.TestCase):
@@ -274,17 +273,17 @@ class TestSequenceClassifierCall(unittest.TestCase):
         # Then
         self.assertEqual(actual_is_finite, expected_is_finite)
 
-    #    def test_when_stacked_then_the_logits_are_finite(self) -> None:
-    #        # Given
-    #        inputs = torch.randn(4, 6, 2)
-    #        expected_is_finite = True
-    #
-    #        # When
-    #        logits = _make_stacked_model()(inputs)["logits"]
-    #        actual_is_finite = bool(torch.isfinite(logits).all())
-    #
-    #        # Then
-    #        self.assertEqual(actual_is_finite, expected_is_finite)
+    def test_when_stacked_then_the_logits_are_finite(self) -> None:
+        # Given
+        inputs = torch.randn(4, 6, 2)
+        expected_is_finite = True
+
+        # When
+        logits = _make_stacked_model()(inputs)["logits"]
+        actual_is_finite = bool(torch.isfinite(logits).all())
+
+        # Then
+        self.assertEqual(actual_is_finite, expected_is_finite)
 
     def test_when_labels_are_given_then_the_loss_is_a_scalar(self) -> None:
         # Given
@@ -324,221 +323,219 @@ class TestSequenceClassifierCall(unittest.TestCase):
         # Then
         self.assertEqual(actual_all_present, expected_all_present)
 
+    def test_when_backpropagated_through_an_lstm_cell_then_every_parameter_gets_a_gradient(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(LstmCell)
+        expected_all_present = True
 
-#    def test_when_backpropagated_through_an_lstm_cell_then_every_parameter_gets_a_gradient(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(LstmCell)
-#        expected_all_present = True
-#
-#        # When
-#        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_present, expected_all_present)
-#
-#    def test_when_backpropagated_through_a_gru_cell_then_every_parameter_gets_a_gradient(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(GruCell)
-#        expected_all_present = True
-#
-#        # When
-#        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_present, expected_all_present)
-#
-#    def test_when_backpropagated_through_stacked_gru_layers_then_every_parameter_gets_a_gradient(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model(GruCell)
-#        expected_all_present = True
-#
-#        # When
-#        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_present, expected_all_present)
-#
-#    def test_when_backpropagated_through_stacked_lstm_layers_then_every_parameter_gets_a_gradient(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model(LstmCell)
-#        expected_all_present = True
-#
-#        # When
-#        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_present, expected_all_present)
-#
-#    def test_when_backpropagated_through_an_elman_cell_then_the_gradients_are_finite(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(ElmanCell)
-#        expected_all_finite = True
-#
-#        # When
-#        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_finite, expected_all_finite)
-#
-#    def test_when_backpropagated_through_an_lstm_cell_then_the_gradients_are_finite(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(LstmCell)
-#        expected_all_finite = True
-#
-#        # When
-#        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_finite, expected_all_finite)
-#
-#    def test_when_backpropagated_through_a_gru_cell_then_the_gradients_are_finite(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(GruCell)
-#        expected_all_finite = True
-#
-#        # When
-#        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_finite, expected_all_finite)
-#
-#    def test_when_backpropagated_through_stacked_gru_layers_then_the_gradients_are_finite(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model(GruCell)
-#        expected_all_finite = True
-#
-#        # When
-#        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_finite, expected_all_finite)
-#
-#    def test_when_backpropagated_through_stacked_lstm_layers_then_the_gradients_are_finite(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model(LstmCell)
-#        expected_all_finite = True
-#
-#        # When
-#        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
-#
-#        # Then
-#        self.assertEqual(actual_all_finite, expected_all_finite)
-#
-#    def test_when_backpropagated_then_the_gradients_are_not_all_zero(self) -> None:
-#        # Given
-#        model = _make_model(ElmanCell)
-#        expected_floor = 0
-#
-#        # When
-#        gradients = _backpropagate_one_batch(model)
-#        actual_total_magnitude = sum(
-#            float(gradient.abs().sum())
-#            for gradient in gradients
-#            if gradient is not None
-#        )
-#
-#        # Then
-#        self.assertGreater(actual_total_magnitude, expected_floor)
-#
-#    def test_when_trained_a_few_steps_with_an_elman_cell_then_the_loss_decreases(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(ElmanCell)
-#
-#        # When
-#        loss_before, actual_loss = _train_and_measure_loss_drop(model)
-#
-#        # Then
-#        self.assertLess(actual_loss, loss_before)
-#
-#    def test_when_trained_a_few_steps_with_an_lstm_cell_then_the_loss_decreases(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(LstmCell)
-#
-#        # When
-#        loss_before, actual_loss = _train_and_measure_loss_drop(model)
-#
-#        # Then
-#        self.assertLess(actual_loss, loss_before)
-#
-#    def test_when_trained_a_few_steps_with_a_gru_cell_then_the_loss_decreases(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model(GruCell)
-#
-#        # When
-#        loss_before, actual_loss = _train_and_measure_loss_drop(model)
-#
-#        # Then
-#        self.assertLess(actual_loss, loss_before)
-#
-#    def test_when_trained_a_few_steps_with_stacked_layers_then_the_loss_decreases(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model()
-#
-#        # When
-#        loss_before, actual_loss = _train_and_measure_loss_drop(model)
-#
-#        # Then
-#        self.assertLess(actual_loss, loss_before)
-#
-#
-# class TestSequenceClassifierCollectParameters(unittest.TestCase):
-#    def test_when_called_then_the_cell_weights_come_first_and_the_head_weight_and_bias_follow(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_model()
-#        expected_identities = [
-#            id(weight)
-#            for weight in model.cell.collect_parameters() + [model.weight, model.bias]
-#        ]
-#
-#        # When
-#        actual_identities = [id(weight) for weight in model.collect_parameters()]
-#
-#        # Then
-#        self.assertEqual(actual_identities, expected_identities)
-#
-#    def test_when_stacked_then_every_layer_comes_before_the_head(self) -> None:
-#        # Given
-#        model = _make_stacked_model()
-#        expected_identities = [
-#            id(weight)
-#            for layer in model.layers
-#            for weight in layer.collect_parameters()
-#        ] + [id(model.weight), id(model.bias)]
-#
-#        # When
-#        actual_identities = [id(weight) for weight in model.collect_parameters()]
-#
-#        # Then
-#        self.assertEqual(actual_identities, expected_identities)
-#
+        # When
+        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_present, expected_all_present)
+
+    def test_when_backpropagated_through_a_gru_cell_then_every_parameter_gets_a_gradient(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(GruCell)
+        expected_all_present = True
+
+        # When
+        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_present, expected_all_present)
+
+    def test_when_backpropagated_through_stacked_gru_layers_then_every_parameter_gets_a_gradient(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model(GruCell)
+        expected_all_present = True
+
+        # When
+        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_present, expected_all_present)
+
+    def test_when_backpropagated_through_stacked_lstm_layers_then_every_parameter_gets_a_gradient(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model(LstmCell)
+        expected_all_present = True
+
+        # When
+        actual_all_present = _are_all_present(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_present, expected_all_present)
+
+    def test_when_backpropagated_through_an_elman_cell_then_the_gradients_are_finite(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(ElmanCell)
+        expected_all_finite = True
+
+        # When
+        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_finite, expected_all_finite)
+
+    def test_when_backpropagated_through_an_lstm_cell_then_the_gradients_are_finite(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(LstmCell)
+        expected_all_finite = True
+
+        # When
+        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_finite, expected_all_finite)
+
+    def test_when_backpropagated_through_a_gru_cell_then_the_gradients_are_finite(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(GruCell)
+        expected_all_finite = True
+
+        # When
+        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_finite, expected_all_finite)
+
+    def test_when_backpropagated_through_stacked_gru_layers_then_the_gradients_are_finite(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model(GruCell)
+        expected_all_finite = True
+
+        # When
+        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_finite, expected_all_finite)
+
+    def test_when_backpropagated_through_stacked_lstm_layers_then_the_gradients_are_finite(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model(LstmCell)
+        expected_all_finite = True
+
+        # When
+        actual_all_finite = _are_all_finite(_backpropagate_one_batch(model))
+
+        # Then
+        self.assertEqual(actual_all_finite, expected_all_finite)
+
+    def test_when_backpropagated_then_the_gradients_are_not_all_zero(self) -> None:
+        # Given
+        model = _make_model(ElmanCell)
+        expected_floor = 0
+
+        # When
+        gradients = _backpropagate_one_batch(model)
+        actual_total_magnitude = sum(
+            float(gradient.abs().sum())
+            for gradient in gradients
+            if gradient is not None
+        )
+
+        # Then
+        self.assertGreater(actual_total_magnitude, expected_floor)
+
+    def test_when_trained_a_few_steps_with_an_elman_cell_then_the_loss_decreases(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(ElmanCell)
+
+        # When
+        loss_before, actual_loss = _train_and_measure_loss_drop(model)
+
+        # Then
+        self.assertLess(actual_loss, loss_before)
+
+    def test_when_trained_a_few_steps_with_an_lstm_cell_then_the_loss_decreases(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(LstmCell)
+
+        # When
+        loss_before, actual_loss = _train_and_measure_loss_drop(model)
+
+        # Then
+        self.assertLess(actual_loss, loss_before)
+
+    def test_when_trained_a_few_steps_with_a_gru_cell_then_the_loss_decreases(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model(GruCell)
+
+        # When
+        loss_before, actual_loss = _train_and_measure_loss_drop(model)
+
+        # Then
+        self.assertLess(actual_loss, loss_before)
+
+    def test_when_trained_a_few_steps_with_stacked_layers_then_the_loss_decreases(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model()
+
+        # When
+        loss_before, actual_loss = _train_and_measure_loss_drop(model)
+
+        # Then
+        self.assertLess(actual_loss, loss_before)
+
+
+class TestSequenceClassifierCollectParameters(unittest.TestCase):
+    def test_when_called_then_the_cell_weights_come_first_and_the_head_weight_and_bias_follow(
+        self,
+    ) -> None:
+        # Given
+        model = _make_model()
+        expected_identities = [
+            id(weight)
+            for weight in model.cell.collect_parameters() + [model.weight, model.bias]
+        ]
+
+        # When
+        actual_identities = [id(weight) for weight in model.collect_parameters()]
+
+        # Then
+        self.assertEqual(actual_identities, expected_identities)
+
+    def test_when_stacked_then_every_layer_comes_before_the_head(self) -> None:
+        # Given
+        model = _make_stacked_model()
+        expected_identities = [
+            id(weight)
+            for layer in model.layers
+            for weight in layer.collect_parameters()
+        ] + [id(model.weight), id(model.bias)]
+
+        # When
+        actual_identities = [id(weight) for weight in model.collect_parameters()]
+
+        # Then
+        self.assertEqual(actual_identities, expected_identities)
 
 
 class TestSequenceClassifierTo(unittest.TestCase):
@@ -580,27 +577,25 @@ class TestSequenceClassifierTo(unittest.TestCase):
         # Then
         self.assertTrue(torch.equal(actual_weight, expected_weight))
 
+    def test_when_stacked_and_moved_then_the_upper_layer_weights_are_unchanged(
+        self,
+    ) -> None:
+        # Given
+        model = _make_stacked_model()
+        expected_weights = [
+            weight.detach().clone() for weight in model.layers[1].collect_parameters()
+        ]
 
-#    def test_when_stacked_and_moved_then_the_upper_layer_weights_are_unchanged(
-#        self,
-#    ) -> None:
-#        # Given
-#        model = _make_stacked_model()
-#        expected_weights = [
-#            weight.detach().clone() for weight in model.layers[1].collect_parameters()
-#        ]
-#
-#        # When
-#        model.to(torch.device("cpu"))
-#        actual_weights = model.layers[1].collect_parameters()
-#
-#        # Then
-#        self.assertTrue(
-#            all(
-#                torch.equal(actual, expected)
-#                for actual, expected in zip(
-#                    actual_weights, expected_weights, strict=True
-#                )
-#            )
-#        )
-#
+        # When
+        model.to(torch.device("cpu"))
+        actual_weights = model.layers[1].collect_parameters()
+
+        # Then
+        self.assertTrue(
+            all(
+                torch.equal(actual, expected)
+                for actual, expected in zip(
+                    actual_weights, expected_weights, strict=True
+                )
+            )
+        )

@@ -2,7 +2,7 @@ import unittest
 
 import torch
 
-from dl_lib.recurrent.cells import ElmanCell  # , LstmCell
+from dl_lib.recurrent.cells import ElmanCell, LstmCell
 from dl_lib.recurrent.functional import unroll
 
 
@@ -47,20 +47,19 @@ class TestUnroll(unittest.TestCase):
         # Then
         self.assertTrue(torch.equal(actual_state, expected_state))
 
+    def test_when_unrolling_an_lstm_cell_then_returns_hidden_vectors_not_state_pairs(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(2, 4, seed=0)
+        inputs = torch.randn(3, 5, 2)
+        expected_are_tensors = True
 
-#     def test_when_unrolling_an_lstm_cell_then_returns_hidden_vectors_not_state_pairs(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(2, 4, seed=0)
-#         inputs = torch.randn(3, 5, 2)
-#         expected_are_tensors = True
-#
-#         # When
-#         hidden_states = unroll(cell, inputs)
-#         actual_are_tensors = all(
-#             isinstance(hidden, torch.Tensor) for hidden in hidden_states
-#         )
-#
-#         # Then
-#         self.assertEqual(actual_are_tensors, expected_are_tensors)
+        # When
+        hidden_states = unroll(cell, inputs)
+        actual_are_tensors = all(
+            isinstance(hidden, torch.Tensor) for hidden in hidden_states
+        )
+
+        # Then
+        self.assertEqual(actual_are_tensors, expected_are_tensors)

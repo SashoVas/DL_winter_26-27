@@ -2,7 +2,7 @@ import unittest
 
 import torch
 
-from dl_lib.recurrent.cells import ElmanCell, GruCell  # , LstmCell
+from dl_lib.recurrent.cells import ElmanCell, GruCell, LstmCell
 from dl_lib.recurrent.functional import unroll
 from dl_lib.recurrent.rnn import RNN
 
@@ -120,46 +120,46 @@ class TestRNNCall(unittest.TestCase):
         # Then
         self.assertTrue(torch.equal(actual_hidden, expected_hidden))
 
-    # def test_when_stacking_lstm_layers_then_each_final_state_holds_hidden_and_cell_vectors(
-    #    self,
-    # ) -> None:
-    #    # Given
-    #    rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
-    #    expected_shapes = [((5, 4), (5, 4)), ((5, 3), (5, 3))]
-    #
-    #    # When
-    #    _, final_states = rnn(torch.randn(5, 6, 2))
-    #    actual_shapes = [tuple(tuple(part.shape) for part in s) for s in final_states]
-    #
-    #    # Then
-    #    self.assertEqual(actual_shapes, expected_shapes)
-    #
-    # def test_when_stacking_lstm_layers_then_the_top_output_is_the_hidden_part_of_its_final_state(
-    #    self,
-    # ) -> None:
-    #    # Given
-    #    rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
-    #
-    #    # When
-    #    outputs, final_states = rnn(torch.randn(5, 6, 2))
-    #    actual_hidden = final_states[-1][0]
-    #
-    #    # Then
-    #    self.assertTrue(torch.equal(actual_hidden, outputs[:, -1]))
-    #
-    # def test_when_mixing_cell_types_then_the_outputs_have_the_width_of_the_top_layer(
-    #    self,
-    # ) -> None:
-    #    # Given
-    #    rnn = RNN([LstmCell(2, 4, seed=0), GruCell(4, 3, seed=1)])
-    #    expected_shape = (5, 6, 3)
-    #
-    #    # When
-    #    outputs, _ = rnn(torch.randn(5, 6, 2))
-    #    actual_shape = tuple(outputs.shape)
-    #
-    #    # Then
-    #    self.assertEqual(actual_shape, expected_shape)
+    def test_when_stacking_lstm_layers_then_each_final_state_holds_hidden_and_cell_vectors(
+        self,
+    ) -> None:
+        # Given
+        rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
+        expected_shapes = [((5, 4), (5, 4)), ((5, 3), (5, 3))]
+
+        # When
+        _, final_states = rnn(torch.randn(5, 6, 2))
+        actual_shapes = [tuple(tuple(part.shape) for part in s) for s in final_states]
+
+        # Then
+        self.assertEqual(actual_shapes, expected_shapes)
+
+    def test_when_stacking_lstm_layers_then_the_top_output_is_the_hidden_part_of_its_final_state(
+        self,
+    ) -> None:
+        # Given
+        rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
+
+        # When
+        outputs, final_states = rnn(torch.randn(5, 6, 2))
+        actual_hidden = final_states[-1][0]
+
+        # Then
+        self.assertTrue(torch.equal(actual_hidden, outputs[:, -1]))
+
+    def test_when_mixing_cell_types_then_the_outputs_have_the_width_of_the_top_layer(
+        self,
+    ) -> None:
+        # Given
+        rnn = RNN([LstmCell(2, 4, seed=0), GruCell(4, 3, seed=1)])
+        expected_shape = (5, 6, 3)
+
+        # When
+        outputs, _ = rnn(torch.randn(5, 6, 2))
+        actual_shape = tuple(outputs.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
 
     def test_when_stacking_gru_layers_over_large_inputs_then_the_outputs_stay_finite(
         self,
@@ -176,38 +176,37 @@ class TestRNNCall(unittest.TestCase):
         # Then
         self.assertEqual(actual_is_finite, expected_is_finite)
 
-    # def test_when_stacking_lstm_layers_over_large_inputs_then_the_outputs_stay_finite(
-    #    self,
-    # ) -> None:
-    #    # Given
-    #    rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
-    #    inputs = torch.randn(5, 6, 2) * LARGE_INPUT_SCALE
-    #    expected_is_finite = True
+    def test_when_stacking_lstm_layers_over_large_inputs_then_the_outputs_stay_finite(
+        self,
+    ) -> None:
+        # Given
+        rnn = RNN([LstmCell(2, 4, seed=0), LstmCell(4, 3, seed=1)])
+        inputs = torch.randn(5, 6, 2) * LARGE_INPUT_SCALE
+        expected_is_finite = True
 
-    #
-    #    # When
-    #    outputs, _ = rnn(inputs)
-    #    actual_is_finite = bool(torch.isfinite(outputs).all())
-    #
-    #    # Then
-    #    self.assertEqual(actual_is_finite, expected_is_finite)
-    #
-    # def test_when_backpropagating_through_stacked_gated_layers_then_every_parameter_has_a_gradient(
-    #    self,
-    # ) -> None:
-    #    # Given
-    #    rnn = RNN([LstmCell(2, 4, seed=0), GruCell(4, 3, seed=1)])
-    #    outputs, _ = rnn(torch.randn(5, 6, 2))
-    #    expected_has_gradients = True
-    #
-    #    # When
-    #    outputs.sum().backward()
-    #    actual_has_gradients = all(
-    #        parameter.grad is not None for parameter in rnn.collect_parameters()
-    #    )
-    #
-    #    # Then
-    #    self.assertEqual(actual_has_gradients, expected_has_gradients)
+        # When
+        outputs, _ = rnn(inputs)
+        actual_is_finite = bool(torch.isfinite(outputs).all())
+
+        # Then
+        self.assertEqual(actual_is_finite, expected_is_finite)
+
+    def test_when_backpropagating_through_stacked_gated_layers_then_every_parameter_has_a_gradient(
+        self,
+    ) -> None:
+        # Given
+        rnn = RNN([LstmCell(2, 4, seed=0), GruCell(4, 3, seed=1)])
+        outputs, _ = rnn(torch.randn(5, 6, 2))
+        expected_has_gradients = True
+
+        # When
+        outputs.sum().backward()
+        actual_has_gradients = all(
+            parameter.grad is not None for parameter in rnn.collect_parameters()
+        )
+
+        # Then
+        self.assertEqual(actual_has_gradients, expected_has_gradients)
 
 
 class TestRNNCollectParameters(unittest.TestCase):

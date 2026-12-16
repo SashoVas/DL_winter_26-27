@@ -7,13 +7,13 @@ import torch
 from dl_lib.recurrent.cells import (
     ElmanCell,
     GruCell,
-    # LstmCell,
+    LstmCell,
     RecurrentCell,
     draw_uniform_weights,
 )
 
 INPUT, HIDDEN, BATCH, STEPS = 3, 5, 4, 6
-GATES = {ElmanCell: 1, GruCell: 3}  # , LstmCell: 4, }
+GATES = {ElmanCell: 1, LstmCell: 4, GruCell: 3}
 LARGE_INPUT_SCALE = 100
 SATURATING_BIAS = 50.0
 SATURATION_TOLERANCE = 1e-4
@@ -229,18 +229,17 @@ class TestRecurrentCellInit(unittest.TestCase):
         # Then
         self.assertEqual(actual_shapes, expected_shapes)
 
-    #    def test_when_an_lstm_cell_is_constructed_then_each_weight_has_gate_stacked_shape(
-    #        self,
-    #    ) -> None:
-    #        # Given
-    #        expected_shapes = _build_expected_weight_shapes(GATES[LstmCell])
-    #
-    #        # When
-    #        actual_shapes = _collect_weight_shapes(LstmCell)
-    #
-    #        # Then
-    #        self.assertEqual(actual_shapes, expected_shapes)
-    #
+    def test_when_an_lstm_cell_is_constructed_then_each_weight_has_gate_stacked_shape(
+        self,
+    ) -> None:
+        # Given
+        expected_shapes = _build_expected_weight_shapes(GATES[LstmCell])
+
+        # When
+        actual_shapes = _collect_weight_shapes(LstmCell)
+
+        # Then
+        self.assertEqual(actual_shapes, expected_shapes)
 
     def test_when_a_gru_cell_is_constructed_then_each_weight_has_gate_stacked_shape(
         self,
@@ -267,19 +266,19 @@ class TestRecurrentCellInit(unittest.TestCase):
         # Then
         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
 
-    #     def test_when_an_lstm_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = LstmCell(INPUT, HIDDEN, seed=0)
-    #         expected_are_trainable_leaves = True
-    #
-    #         # When
-    #         actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
-    #
-    #         # Then
-    #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
-    #
+    def test_when_an_lstm_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_are_trainable_leaves = True
+
+        # When
+        actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
+
     def test_when_a_gru_cell_is_constructed_then_every_weight_is_a_trainable_leaf(
         self,
     ) -> None:
@@ -388,21 +387,21 @@ class TestRecurrentCellCollectParameters(unittest.TestCase):
         # Then
         self.assertEqual(actual_identities, expected_identities)
 
-    #     def test_when_called_on_an_lstm_cell_then_weights_come_in_the_documented_order(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = LstmCell(INPUT, HIDDEN, seed=0)
-    #         expected_identities = _list_identities(
-    #             [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
-    #         )
-    #
-    #         # When
-    #         actual_identities = _list_identities(cell.collect_parameters())
-    #
-    #         # Then
-    #         self.assertEqual(actual_identities, expected_identities)
-    #
+    def test_when_called_on_an_lstm_cell_then_weights_come_in_the_documented_order(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_identities = _list_identities(
+            [cell.weight_ih, cell.weight_hh, cell.bias_ih, cell.bias_hh]
+        )
+
+        # When
+        actual_identities = _list_identities(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_identities, expected_identities)
+
     def test_when_called_on_a_gru_cell_then_weights_come_in_the_documented_order(
         self,
     ) -> None:
@@ -445,20 +444,20 @@ class TestRecurrentCellTo(unittest.TestCase):
         # Then
         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
 
-    #     def test_when_an_lstm_cell_is_moved_then_every_weight_is_a_trainable_leaf(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = LstmCell(INPUT, HIDDEN, seed=0)
-    #         expected_are_trainable_leaves = True
-    #
-    #         # When
-    #         cell.to(torch.device("cpu"))
-    #         actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
-    #
-    #         # Then
-    #         self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
-    #
+    def test_when_an_lstm_cell_is_moved_then_every_weight_is_a_trainable_leaf(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_are_trainable_leaves = True
+
+        # When
+        cell.to(torch.device("cpu"))
+        actual_are_trainable_leaves = _are_trainable_leaves(cell.collect_parameters())
+
+        # Then
+        self.assertEqual(actual_are_trainable_leaves, expected_are_trainable_leaves)
+
     def test_when_a_gru_cell_is_moved_then_every_weight_is_a_trainable_leaf(
         self,
     ) -> None:
@@ -501,20 +500,20 @@ class TestRecurrentCellCall(unittest.TestCase):
         # Then
         self.assertTrue(_are_states_equal(actual_state, expected_state))
 
-    #     def test_when_an_lstm_cell_is_called_then_it_returns_what_forward_returns(
-    #         self,
-    #     ) -> None:
-    #         # Given
-    #         cell = LstmCell(INPUT, HIDDEN, seed=0)
-    #         step_input = _make_inputs()[:, 0]
-    #         expected_state = cell.forward(step_input)
-    #
-    #         # When
-    #         actual_state = cell(step_input)
-    #
-    #         # Then
-    #         self.assertTrue(_are_states_equal(actual_state, expected_state))
-    #
+    def test_when_an_lstm_cell_is_called_then_it_returns_what_forward_returns(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        expected_state = cell.forward(step_input)
+
+        # When
+        actual_state = cell(step_input)
+
+        # Then
+        self.assertTrue(_are_states_equal(actual_state, expected_state))
+
     def test_when_a_gru_cell_is_called_then_it_returns_what_forward_returns(
         self,
     ) -> None:
@@ -851,283 +850,283 @@ class TestGruCellForward(unittest.TestCase):
         self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
 
 
-# class TestLstmCellInit(unittest.TestCase):
-#     def test_when_a_forget_bias_is_given_then_only_the_forget_gate_bias_is_set(
-#         self,
-#     ) -> None:
-#         # Given
-#         forget_bias = 1.0
-#         plain_bias = LstmCell(INPUT, HIDDEN, seed=1).bias_ih
-#         expected_bias = plain_bias.clone()
-#         expected_bias[HIDDEN : 2 * HIDDEN] = forget_bias
-#
-#         # When
-#         actual_bias = LstmCell(INPUT, HIDDEN, seed=1, forget_bias=forget_bias).bias_ih
-#
-#         # Then
-#         self.assertTrue(torch.allclose(actual_bias, expected_bias))
-#
-#     def test_when_a_forget_bias_is_given_then_bias_ih_stays_a_trainable_leaf(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=1, forget_bias=1.0)
-#         expected_is_trainable_leaf = True
-#
-#         # When
-#         actual_is_trainable_leaf = _are_trainable_leaves([cell.bias_ih])
-#
-#         # Then
-#         self.assertEqual(actual_is_trainable_leaf, expected_is_trainable_leaf)
-#
-#
-# class TestLstmCellCreateInitialState(unittest.TestCase):
-#     def test_when_called_then_the_hidden_vector_has_batch_by_hidden_shape(
-#         self,
-#     ) -> None:
-#         # Given
-#         step_input = torch.zeros(BATCH, INPUT)
-#         expected_shape = (BATCH, HIDDEN)
-#
-#         # When
-#         hidden, _ = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(step_input)
-#         actual_shape = tuple(hidden.shape)
-#
-#         # Then
-#         self.assertEqual(actual_shape, expected_shape)
-#
-#     def test_when_called_then_the_cell_vector_has_batch_by_hidden_shape(self) -> None:
-#         # Given
-#         step_input = torch.zeros(BATCH, INPUT)
-#         expected_shape = (BATCH, HIDDEN)
-#
-#         # When
-#         _, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(step_input)
-#         actual_shape = tuple(cell_state.shape)
-#
-#         # Then
-#         self.assertEqual(actual_shape, expected_shape)
-#
-#     def test_when_called_then_both_vectors_are_zero(self) -> None:
-#         # Given
-#         step_input = torch.zeros(BATCH, INPUT)
-#         expected_total = 0.0
-#
-#         # When
-#         hidden, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(
-#             step_input
-#         )
-#         actual_total = float(hidden.abs().sum() + cell_state.abs().sum())
-#
-#         # Then
-#         self.assertEqual(actual_total, expected_total)
-#
-#     def test_when_called_then_the_hidden_and_cell_vectors_do_not_share_memory(
-#         self,
-#     ) -> None:
-#         # Given
-#         step_input = torch.zeros(BATCH, INPUT)
-#         expected_share_memory = False
-#
-#         # When
-#         hidden, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(
-#             step_input
-#         )
-#         actual_share_memory = hidden.data_ptr() == cell_state.data_ptr()
-#
-#         # Then
-#         self.assertEqual(actual_share_memory, expected_share_memory)
-#
-#
-# class TestLstmCellExtractHidden(unittest.TestCase):
-#     def test_when_called_then_it_returns_the_first_element_of_the_pair(self) -> None:
-#         # Given
-#         expected_hidden = torch.randn(BATCH, HIDDEN)
-#         state = (expected_hidden, torch.randn(BATCH, HIDDEN))
-#
-#         # When
-#         actual_hidden = LstmCell(INPUT, HIDDEN, seed=0).extract_hidden(state)
-#
-#         # Then
-#         self.assertIs(actual_hidden, expected_hidden)
-#
-#
-# class TestLstmCellForward(unittest.TestCase):
-#     def test_when_stepped_over_large_inputs_then_the_hidden_and_cell_vectors_stay_finite(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         inputs = _make_inputs() * LARGE_INPUT_SCALE
-#         expected_is_finite = True
-#
-#         # When
-#         state = None
-#         for step in range(inputs.shape[1]):
-#             state = cell(inputs[:, step], state)
-#         assert state is not None
-#         actual_is_finite = all(bool(torch.isfinite(vector).all()) for vector in state)
-#
-#         # Then
-#         self.assertEqual(actual_is_finite, expected_is_finite)
-#
-#     def test_when_stepped_over_large_inputs_then_the_hidden_state_stays_within_minus_one_and_one(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         expected_is_bounded = True
-#
-#         # When
-#         hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
-#         actual_is_bounded = bool(((hidden_vectors >= -1) & (hidden_vectors <= 1)).all())
-#
-#         # Then
-#         self.assertEqual(actual_is_bounded, expected_is_bounded)
-#
-#     def test_when_stepped_from_zeros_then_the_cell_vector_is_input_gate_times_candidate(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         input_rows = slice(0, HIDDEN)
-#         candidate_rows = slice(2 * HIDDEN, 3 * HIDDEN)
-#
-#         def pre_activation(rows: slice) -> torch.Tensor:
-#             return (
-#                 step_input @ cell.weight_ih[rows].T
-#                 + cell.bias_ih[rows]
-#                 + cell.bias_hh[rows]
-#             )
-#
-#         expected_cell = torch.sigmoid(pre_activation(input_rows)) * torch.tanh(
-#             pre_activation(candidate_rows)
-#         )
-#
-#         # When
-#         _, actual_cell = cell(step_input)
-#
-#         # Then
-#         self.assertTrue(torch.allclose(actual_cell, expected_cell, atol=1e-6))
-#
-#     def test_when_stepped_then_the_hidden_vector_has_batch_by_hidden_shape(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         expected_shape = (BATCH, HIDDEN)
-#
-#         # When
-#         hidden, _ = cell(_make_inputs()[:, 0])
-#         actual_shape = tuple(hidden.shape)
-#
-#         # Then
-#         self.assertEqual(actual_shape, expected_shape)
-#
-#     def test_when_stepped_then_the_cell_vector_has_batch_by_hidden_shape(self) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         expected_shape = (BATCH, HIDDEN)
-#
-#         # When
-#         _, cell_state = cell(_make_inputs()[:, 0])
-#         actual_shape = tuple(cell_state.shape)
-#
-#         # Then
-#         self.assertEqual(actual_shape, expected_shape)
-#
-#     def test_when_no_state_is_given_then_it_equals_a_step_from_the_zero_state(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         expected_state = cell(step_input, cell.create_initial_state(step_input))
-#
-#         # When
-#         actual_state = cell(step_input)
-#
-#         # Then
-#         self.assertTrue(_are_states_equal(actual_state, expected_state))
-#
-#     def test_when_stepped_then_it_matches_torch_nn_lstm_cell_over_all_steps(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         reference = _copy_weights_into_reference(cell, torch.nn.LSTMCell)
-#         inputs = _make_inputs()
-#         expected_states = _run_reference(reference, inputs, is_lstm=True)
-#
-#         # When
-#         actual_states = _run_cell(cell, inputs)
-#
-#         # Then
-#         self.assertTrue(
-#             torch.allclose(actual_states, expected_states, atol=REFERENCE_TOLERANCE)
-#         )
-#
-#     def test_when_backpropagated_then_every_weight_gradient_matches_torch_nn(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#
-#         # When
-#         actual_gradients, expected_gradients = _backpropagate_cell_and_reference(
-#             cell, torch.nn.LSTMCell, is_lstm=True
-#         )
-#
-#         # Then
-#         self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
-#
-#
-# class TestLstmCellSplitGates(unittest.TestCase):
-#     def test_when_called_then_four_slices_are_returned(self) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         expected_count = GATES[LstmCell]
-#
-#         # When
-#         actual_count = len(cell._split_gates(step_input, hidden))
-#
-#         # Then
-#         self.assertEqual(actual_count, expected_count)
-#
-#     def test_when_called_then_every_slice_has_batch_by_hidden_shape(self) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         expected_shapes = {(BATCH, HIDDEN)}
-#
-#         # When
-#         slices = cell._split_gates(step_input, hidden)
-#         actual_shapes = {tuple(gate_slice.shape) for gate_slice in slices}
-#
-#         # Then
-#         self.assertEqual(actual_shapes, expected_shapes)
-#
-#     def test_when_called_then_the_second_slice_is_the_forget_gate_pre_activation(
-#         self,
-#     ) -> None:
-#         # Given
-#         cell = LstmCell(INPUT, HIDDEN, seed=0)
-#         step_input = _make_inputs()[:, 0]
-#         hidden = torch.randn(BATCH, HIDDEN)
-#         rows = slice(HIDDEN, 2 * HIDDEN)
-#         expected_forget = (
-#             step_input @ cell.weight_ih[rows].T
-#             + cell.bias_ih[rows]
-#             + hidden @ cell.weight_hh[rows].T
-#             + cell.bias_hh[rows]
-#         )
-#
-#         # When
-#         actual_forget = cell._split_gates(step_input, hidden)[1]
-#
-#         # Then
-#         self.assertTrue(torch.allclose(actual_forget, expected_forget, atol=1e-6))
+class TestLstmCellInit(unittest.TestCase):
+    def test_when_a_forget_bias_is_given_then_only_the_forget_gate_bias_is_set(
+        self,
+    ) -> None:
+        # Given
+        forget_bias = 1.0
+        plain_bias = LstmCell(INPUT, HIDDEN, seed=1).bias_ih
+        expected_bias = plain_bias.clone()
+        expected_bias[HIDDEN : 2 * HIDDEN] = forget_bias
+
+        # When
+        actual_bias = LstmCell(INPUT, HIDDEN, seed=1, forget_bias=forget_bias).bias_ih
+
+        # Then
+        self.assertTrue(torch.allclose(actual_bias, expected_bias))
+
+    def test_when_a_forget_bias_is_given_then_bias_ih_stays_a_trainable_leaf(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=1, forget_bias=1.0)
+        expected_is_trainable_leaf = True
+
+        # When
+        actual_is_trainable_leaf = _are_trainable_leaves([cell.bias_ih])
+
+        # Then
+        self.assertEqual(actual_is_trainable_leaf, expected_is_trainable_leaf)
+
+
+class TestLstmCellCreateInitialState(unittest.TestCase):
+    def test_when_called_then_the_hidden_vector_has_batch_by_hidden_shape(
+        self,
+    ) -> None:
+        # Given
+        step_input = torch.zeros(BATCH, INPUT)
+        expected_shape = (BATCH, HIDDEN)
+
+        # When
+        hidden, _ = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(step_input)
+        actual_shape = tuple(hidden.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
+
+    def test_when_called_then_the_cell_vector_has_batch_by_hidden_shape(self) -> None:
+        # Given
+        step_input = torch.zeros(BATCH, INPUT)
+        expected_shape = (BATCH, HIDDEN)
+
+        # When
+        _, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(step_input)
+        actual_shape = tuple(cell_state.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
+
+    def test_when_called_then_both_vectors_are_zero(self) -> None:
+        # Given
+        step_input = torch.zeros(BATCH, INPUT)
+        expected_total = 0.0
+
+        # When
+        hidden, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(
+            step_input
+        )
+        actual_total = float(hidden.abs().sum() + cell_state.abs().sum())
+
+        # Then
+        self.assertEqual(actual_total, expected_total)
+
+    def test_when_called_then_the_hidden_and_cell_vectors_do_not_share_memory(
+        self,
+    ) -> None:
+        # Given
+        step_input = torch.zeros(BATCH, INPUT)
+        expected_share_memory = False
+
+        # When
+        hidden, cell_state = LstmCell(INPUT, HIDDEN, seed=0).create_initial_state(
+            step_input
+        )
+        actual_share_memory = hidden.data_ptr() == cell_state.data_ptr()
+
+        # Then
+        self.assertEqual(actual_share_memory, expected_share_memory)
+
+
+class TestLstmCellExtractHidden(unittest.TestCase):
+    def test_when_called_then_it_returns_the_first_element_of_the_pair(self) -> None:
+        # Given
+        expected_hidden = torch.randn(BATCH, HIDDEN)
+        state = (expected_hidden, torch.randn(BATCH, HIDDEN))
+
+        # When
+        actual_hidden = LstmCell(INPUT, HIDDEN, seed=0).extract_hidden(state)
+
+        # Then
+        self.assertIs(actual_hidden, expected_hidden)
+
+
+class TestLstmCellForward(unittest.TestCase):
+    def test_when_stepped_over_large_inputs_then_the_hidden_and_cell_vectors_stay_finite(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        inputs = _make_inputs() * LARGE_INPUT_SCALE
+        expected_is_finite = True
+
+        # When
+        state = None
+        for step in range(inputs.shape[1]):
+            state = cell(inputs[:, step], state)
+        assert state is not None
+        actual_is_finite = all(bool(torch.isfinite(vector).all()) for vector in state)
+
+        # Then
+        self.assertEqual(actual_is_finite, expected_is_finite)
+
+    def test_when_stepped_over_large_inputs_then_the_hidden_state_stays_within_minus_one_and_one(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_is_bounded = True
+
+        # When
+        hidden_vectors = _run_cell(cell, _make_inputs() * LARGE_INPUT_SCALE)
+        actual_is_bounded = bool(((hidden_vectors >= -1) & (hidden_vectors <= 1)).all())
+
+        # Then
+        self.assertEqual(actual_is_bounded, expected_is_bounded)
+
+    def test_when_stepped_from_zeros_then_the_cell_vector_is_input_gate_times_candidate(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        input_rows = slice(0, HIDDEN)
+        candidate_rows = slice(2 * HIDDEN, 3 * HIDDEN)
+
+        def pre_activation(rows: slice) -> torch.Tensor:
+            return (
+                step_input @ cell.weight_ih[rows].T
+                + cell.bias_ih[rows]
+                + cell.bias_hh[rows]
+            )
+
+        expected_cell = torch.sigmoid(pre_activation(input_rows)) * torch.tanh(
+            pre_activation(candidate_rows)
+        )
+
+        # When
+        _, actual_cell = cell(step_input)
+
+        # Then
+        self.assertTrue(torch.allclose(actual_cell, expected_cell, atol=1e-6))
+
+    def test_when_stepped_then_the_hidden_vector_has_batch_by_hidden_shape(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_shape = (BATCH, HIDDEN)
+
+        # When
+        hidden, _ = cell(_make_inputs()[:, 0])
+        actual_shape = tuple(hidden.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
+
+    def test_when_stepped_then_the_cell_vector_has_batch_by_hidden_shape(self) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        expected_shape = (BATCH, HIDDEN)
+
+        # When
+        _, cell_state = cell(_make_inputs()[:, 0])
+        actual_shape = tuple(cell_state.shape)
+
+        # Then
+        self.assertEqual(actual_shape, expected_shape)
+
+    def test_when_no_state_is_given_then_it_equals_a_step_from_the_zero_state(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        expected_state = cell(step_input, cell.create_initial_state(step_input))
+
+        # When
+        actual_state = cell(step_input)
+
+        # Then
+        self.assertTrue(_are_states_equal(actual_state, expected_state))
+
+    def test_when_stepped_then_it_matches_torch_nn_lstm_cell_over_all_steps(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        reference = _copy_weights_into_reference(cell, torch.nn.LSTMCell)
+        inputs = _make_inputs()
+        expected_states = _run_reference(reference, inputs, is_lstm=True)
+
+        # When
+        actual_states = _run_cell(cell, inputs)
+
+        # Then
+        self.assertTrue(
+            torch.allclose(actual_states, expected_states, atol=REFERENCE_TOLERANCE)
+        )
+
+    def test_when_backpropagated_then_every_weight_gradient_matches_torch_nn(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+
+        # When
+        actual_gradients, expected_gradients = _backpropagate_cell_and_reference(
+            cell, torch.nn.LSTMCell, is_lstm=True
+        )
+
+        # Then
+        self.assertTrue(_gradients_match(actual_gradients, expected_gradients))
+
+
+class TestLstmCellSplitGates(unittest.TestCase):
+    def test_when_called_then_four_slices_are_returned(self) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        expected_count = GATES[LstmCell]
+
+        # When
+        actual_count = len(cell._split_gates(step_input, hidden))
+
+        # Then
+        self.assertEqual(actual_count, expected_count)
+
+    def test_when_called_then_every_slice_has_batch_by_hidden_shape(self) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        expected_shapes = {(BATCH, HIDDEN)}
+
+        # When
+        slices = cell._split_gates(step_input, hidden)
+        actual_shapes = {tuple(gate_slice.shape) for gate_slice in slices}
+
+        # Then
+        self.assertEqual(actual_shapes, expected_shapes)
+
+    def test_when_called_then_the_second_slice_is_the_forget_gate_pre_activation(
+        self,
+    ) -> None:
+        # Given
+        cell = LstmCell(INPUT, HIDDEN, seed=0)
+        step_input = _make_inputs()[:, 0]
+        hidden = torch.randn(BATCH, HIDDEN)
+        rows = slice(HIDDEN, 2 * HIDDEN)
+        expected_forget = (
+            step_input @ cell.weight_ih[rows].T
+            + cell.bias_ih[rows]
+            + hidden @ cell.weight_hh[rows].T
+            + cell.bias_hh[rows]
+        )
+
+        # When
+        actual_forget = cell._split_gates(step_input, hidden)[1]
+
+        # Then
+        self.assertTrue(torch.allclose(actual_forget, expected_forget, atol=1e-6))

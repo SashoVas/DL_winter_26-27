@@ -123,3 +123,46 @@ class GruCell(HiddenStateCell):
         update = torch.sigmoid(input_update + hidden_update)
         candidate = torch.tanh(input_new + reset * hidden_new)
         return (1 - update) * candidate + update * state
+
+
+class LstmCell(RecurrentCell):
+    n_gates = 4
+
+    def __init__(
+        self, input_size: int, hidden_size: int, seed: int, forget_bias: float = 0.0
+    ):
+        super().__init__(input_size, hidden_size, seed)
+        with torch.no_grad():
+            self.bias_ih[hidden_size : 2 * hidden_size] = forget_bias
+
+    def create_initial_state(
+        self, x: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        return self._zeros(x), self._zeros(x)
+
+    def extract_hidden(self, state: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
+        return state[0]
+
+    def _split_gates(
+        self, x: torch.Tensor, hidden: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        projected_input, projected_hidden = self._project(x, hidden)
+        input_gate, forget_gate, candidate, output_gate = (
+            projected_input + projected_hidden
+        ).chunk(4, dim=-1)
+        return input_gate, forget_gate, candidate, output_gate
+
+    def forward(
+        self, x: torch.Tensor, state: tuple[torch.Tensor, torch.Tensor] | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        if state is None:
+            state = self.create_initial_state(x)
+
+        hidden, cell_state = state
+        input_gate, forget_gate, candidate, output_gate = self._split_gates(x, hidden)
+
+        new_cell_state = torch.sigmoid(forget_gate) * cell_state + torch.sigmoid(
+            input_gate
+        ) * torch.tanh(candidate)
+        new_hidden = torch.sigmoid(output_gate) * torch.tanh(new_cell_state)
+        return new_hidden, new_cell_state
